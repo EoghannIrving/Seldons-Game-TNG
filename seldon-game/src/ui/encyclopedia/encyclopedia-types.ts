@@ -31,6 +31,7 @@ export interface EncyclopediaViewState {
   activeTab: EncyclopediaActiveTab;
   eventsViewMode: EncyclopediaEventsViewMode;
   narrativeViewMode: EncyclopediaNarrativeViewMode;
+  narrativePinAnchor: boolean;
   demographicsMetric: DemographicMetricKey;
   navigatorExpandedGroupIds: string[];
   selectedStarId: string | null;
