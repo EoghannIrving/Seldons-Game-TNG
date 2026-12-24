@@ -25,8 +25,8 @@ function phaseWindow(state: GalaxyState): { start: number; end: number } {
 }
 
 function getRulerSize(ruler: Star, state: GalaxyState): number {
-  if (ruler.tier === StarTier.Minor || ruler.ruler !== ruler.id) return 0;
-  return 1 + ruler.subjects.filter((id) => state.stars.get(id)?.tier !== StarTier.Minor).length;
+  if (ruler.ruler !== ruler.id) return 0;
+  return 1 + ruler.subjects.filter((id) => state.stars.has(id)).length;
 }
 
 function getRecentEvents(star: Star, startPhase: number): Array<{ type: EventType | string; phase: number; description: string }> {
@@ -124,7 +124,7 @@ export function generateCaseFiles(state: GalaxyState, maxCases = 4): CaseFile[] 
     const cause = inferCause(star);
     const outcome = inferOutcome(state, star);
     const evidencePins = buildEvidencePins(state, star, start, preservation);
-    const share = metrics.totalNonMinorStars > 0 ? size / metrics.totalNonMinorStars : 0;
+    const share = metrics.totalStars > 0 ? size / metrics.totalStars : 0;
     return {
       id: `case-${state.config.seed}-${state.phase}-${star.id}-${index}`,
       title: `${star.name} Preservation Case`,

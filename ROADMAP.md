@@ -1,7 +1,7 @@
 # Seldon's Game TNG Roadmap
 
 **Last Updated:** 2026-12-24
-**Current Version:** v0.9.0
+**Current Version:** v0.10.0
 **Planning Status:** Canonical active planning document
 
 ---
@@ -48,10 +48,11 @@ Acceptance checks:
 **Status:** ACTIVE
 **Goal:** Use the harness results to reduce lock-in without creating noisy churn.
 
-Status at 2026-12-24 (after the reload and rewind continuity fix, which left uninterrupted runs unchanged):
+Status at 2026-12-24 (version 0.10.0 balance change):
 - Maintained baseline suite (`diag:rise-fall`): 2 of 2 runs `healthy_lifecycle`.
-- Scenario suite (`diag:rise-fall:scenarios`): 2 of 5 `healthy_lifecycle`, 1 `no_emergence` (`Random 120 / seed 42`), 2 `unresolved_decline` (`Spiral 120 / seed 42` at 1200 and 1500 phases).
-- Next step: resolve the `no_emergence` and `unresolved_decline` cases. That is enough to start Investigation Gameplay v2; it does not need every scenario to be healthy.
+- Scenario suite (`diag:rise-fall:scenarios`): 2 of 5 `healthy_lifecycle`, 1 `constant_churn` (`Random 120 / seed 42`), 2 `unresolved_decline` (`Spiral 120 / seed 42` at 1200 and 1500 phases, where one empire reaches every star).
+- Open: one empire taking 90% or more is now common (23 of 49 runs on unused seeds, up from 8). Judge in play before tuning further.
+- Open: the 30% and 40% pass marks and the churn scale were set for the old tier-based share and need recalibrating.
 
 Planned work:
 - Use `diag:rise-fall` as the balance decision engine.
@@ -63,7 +64,7 @@ Planned work:
 - Use the harness to tune structural pressure stocks conservatively.
 - Preserve the target arc: emergence, meaningful hold, overextension, fracture, successor states, and possible recovery.
 - Avoid flat global revolt boosts unless the harness shows a narrow need.
-- Do not advance Investigation Gameplay v2 until the scenario suite produces healthy or explainable outputs for its current failure cases.
+- Keep scenario outputs healthy or explainable before building gameplay on top of them.
 
 Scenario playbook:
 - `no_emergence`: strengthen early/mid empire formation; likely levers are contender projection, lower pre-hegemon revolt pressure, and softer early size falloff for 10-40 subject empires. Guard against one permanent empire.
@@ -78,8 +79,8 @@ Current maintained baselines:
 - `1771415222623 / Cluster / 200 stars / 1000 phases`: `healthy_lifecycle`; reference behavior to preserve.
 
 Current scenario coverage:
-- Represented: `healthy_lifecycle`, `no_emergence`, `unresolved_decline` with `latePeakRisk`.
-- Missing seed coverage: `permanent_lock_in`, `constant_churn`, `cliff_collapse`.
+- Represented: `healthy_lifecycle`, `constant_churn`, `unresolved_decline` with `latePeakRisk`.
+- Missing seed coverage: `permanent_lock_in`, `no_emergence`, `cliff_collapse`.
 - `npm.cmd run diag:rise-fall` remains the strict healthy baseline scorecard; `npm.cmd run diag:rise-fall:scenarios` is the broader informative suite.
 - Discovery sweeps should promote candidates only after repeated fixed runs confirm stable classification.
 
@@ -89,22 +90,20 @@ Acceptance checks:
 - Churn-heavy runs are flagged separately from healthy rise-fall cycles.
 - `npm.cmd run build`, `npm.cmd run test:empire-lifecycle`, `npm.cmd run test:rise-fall:baseline`, `npm.cmd run test:rise-fall:scenarios`, `npm.cmd run test:determinism`, `npm.cmd run diag:rise-fall`, and `npm.cmd run diag:rise-fall:scenarios` pass.
 
-### Priority 3: Investigation Gameplay v2
-**Status:** PLANNED
-**Goal:** Turn the current deterministic `Investigations` tab from a proof of plumbing into an actual player decision loop after the simulation produces stronger historical arcs.
+### Priority 3: Gameplay Loop Exploration ("The Gardener")
+**Status:** EXPLORING
+**Goal:** Find an engaging loop before building screens.
 
-Planned work:
-- Add real hypothesis controls: choose cause, expected outcome, and evidence pins.
-- Persist scored cases and selected evidence in UI/save state.
-- Add case varieties driven by harness-backed lifecycle patterns.
-- Add scoring copy that explains why a hypothesis was strong or weak without exposing all hidden model values.
-- Keep direct empire control out of scope.
+The player is an unseen hand: wander the archive, adopt a few favourite worlds or families, shape conditions rather than give orders, then read news of those favourites over the following phases. No score or victory screen.
 
-Acceptance checks:
-- Player can submit a wrong or partial hypothesis and receive a different score.
-- Evidence pin choices affect score.
-- Cases remain deterministic for a fixed seed and phase.
-- `npm.cmd run build`, `npm.cmd run test:investigations`, and relevant Encyclopedia interaction tests pass.
+Steps:
+- Ripple test: confirm a small nudge has local, traceable effects rather than changing the whole galaxy at once.
+- Paper prototype: play a few turns as text from a real run.
+- Decide whether to build it, change it or drop it.
+
+Investigation Gameplay v2 is deferred: as designed it was a quiz against a hidden answer and did not appeal.
+
+---
 
 ### Priority 4: Dynasty Family Tree, Remaining Items
 **Status:** MOSTLY IMPLEMENTED

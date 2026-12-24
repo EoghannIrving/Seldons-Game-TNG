@@ -1,6 +1,6 @@
 # Seldon's Game TNG - Production Notes
 
-**Version:** 0.9.0 (Phase 9 Complete)
+**Version:** 0.10.0 (Phase 9 Complete)
 **Date:** 2026-12-24
 
 This document tracks the technical evolution, design decisions, and implementation details of the project. It serves as a knowledge base for current and future developers.
@@ -13,9 +13,21 @@ This document tracks the technical evolution, design decisions, and implementati
 
 **Active planning source:** `ROADMAP.md`
 
-**Next work:** Investigation Gameplay v2 and long-run rise-fall balance harness. This document should record those only after implementation.
+**Next work:** Test whether the Gardener gameplay loop is viable (see `ROADMAP.md`). This document should record those only after implementation.
 
 ### Updates
+Update (2026-12-24), version 0.10.0:
+- Rise-Fall Balance:
+  - Empires form more readily: the independence threshold fell from 0.10 to 0.05 and pre-hegemon revolt pressure is scaled by 0.7.
+  - Empires fall more gradually: an emperor with 12 or more subjects loses at most 4 stars per 20 phases, plus one for every 50 phases of unbroken dominance (`src/core/loss-limit.ts`).
+- Lifecycle Scoring Fixes:
+  - Shares now count every star. The old tier-based count treated reclassified subjects as lost.
+  - Phase turnover now reads the previous phase's log, and a revolt is logged once.
+  - A single leader holding 40% or more for 600 phases is classed `permanent_lock_in`.
+  - Case files quote the all-star share.
+- Measured on 48 unused seeds at 2000 phases (before -> after): healthy 8 -> 19, no empire forms 13 -> 5, falls under 80 phases 24 -> 14, lock-in 1 -> 9, one empire ever reaching 90% 8 of 49 -> 23 of 49.
+- Added `npm.cmd run test:loss-limit`; regenerated the detail view render baseline.
+
 Update (2026-12-24):
 - Reload and Rewind Continuity Fix:
   - Moved event-detection trend state from a module-level map shared by every `Galaxy` onto each star (`Star.historyTracking`), so it is saved, loaded and rewound with the star.

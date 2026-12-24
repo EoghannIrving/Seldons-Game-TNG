@@ -1,7 +1,7 @@
 # Seldon's Game TNG
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Version](https://img.shields.io/badge/version-v0.9.0-brightgreen.svg)
+![Version](https://img.shields.io/badge/version-v0.10.0-brightgreen.svg)
 ![Status](https://img.shields.io/badge/status-active-green.svg)
 
 A psychohistory simulation inspired by Isaac Asimov's Foundation series.
@@ -22,7 +22,7 @@ This is a personal journey to build the psychohistory simulator I've always want
 
 Seldon's Game TNG is a modernized and considerably expanded recreation of Mike Singleton's 1985 ZX Spectrum game, "Seldon's Game." It simulates the rise and fall of galactic empires according to deterministic rules inspired by Asimov's psychohistory.
 
-**Current Version:** v0.9.0
+**Current Version:** v0.10.0
 
 ---
 

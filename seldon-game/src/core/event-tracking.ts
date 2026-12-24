@@ -129,7 +129,13 @@ export function applyConquestTransition(
   const mechanism: ConquestRecord['mechanism'] =
     (previousRuler !== null && previousRuler !== star.id) ? 'challenger' : 'conquest';
   if (!galaxy.phaseConquestLog) galaxy.phaseConquestLog = [];
-  galaxy.phaseConquestLog.push({ phase, starId: star.id, previousRuler, newRuler, mechanism });
+  // A revolt is already logged by checkRevolutionConditions; don't log it again.
+  const loggedAsRevolt = newRuler === star.id && galaxy.phaseConquestLog.some(
+    (record) => record.phase === phase && record.starId === star.id && record.mechanism === 'revolt'
+  );
+  if (!loggedAsRevolt) {
+    galaxy.phaseConquestLog.push({ phase, starId: star.id, previousRuler, newRuler, mechanism });
+  }
 }
 
 /**

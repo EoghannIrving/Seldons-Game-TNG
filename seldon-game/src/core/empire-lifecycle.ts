@@ -19,14 +19,11 @@ function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-function getNonMinorControlledCount(ruler: Star, state: GalaxyState): number {
-  if (ruler.tier === StarTier.Minor || ruler.ruler !== ruler.id) return 0;
-  let count = 1;
-  for (const subjectId of ruler.subjects) {
-    const subject = state.stars.get(subjectId);
-    if (subject && subject.tier !== StarTier.Minor) count++;
-  }
-  return count;
+// Counts every star. Tiers are re-picked as the run goes and favour independent stars,
+// so a tier-based share drops when subjects are reclassified rather than lost.
+function getControlledCount(ruler: Star, state: GalaxyState): number {
+  if (ruler.ruler !== ruler.id) return 0;
+  return 1 + ruler.subjects.filter((subjectId) => state.stars.has(subjectId)).length;
 }
 
 function getRecentEvents(star: Star, phase: number, window: number): number {
@@ -65,6 +62,26 @@ function longestRunAtOrAbove(samples: LifecyclePhaseSample[], threshold: number)
   return longest;
 }
 
+// Longest stretch with one and the same leader holding at least the threshold.
+function longestReignAtOrAbove(samples: LifecyclePhaseSample[], threshold: number): number {
+  let longest = 0;
+  let current = 0;
+  let leader: string | null = null;
+  for (let i = 0; i < samples.length; i++) {
+    const sample = samples[i]!;
+    if (sample.leadingEmpireShare >= threshold) {
+      const span = getSampleSpan(samples, i);
+      current = sample.leadingEmpireName === leader ? current + span : span;
+      leader = sample.leadingEmpireName;
+      longest = Math.max(longest, current);
+    } else {
+      current = 0;
+      leader = null;
+    }
+  }
+  return longest;
+}
+
 function firstPhaseAtOrAbove(samples: LifecyclePhaseSample[], threshold: number): number | null {
   return samples.find((sample) => sample.leadingEmpireShare >= threshold)?.phase ?? null;
 }
@@ -83,6 +100,7 @@ function classifyLifecycleRun(args: {
   churnScore: number;
   avgBorderFreezeScore: number;
   phases: number;
+  longestReign40: number;
 }): LifecycleClassification {
   const {
     peakLeaderShare,
@@ -103,6 +121,7 @@ function classifyLifecycleRun(args: {
   if (peakLeaderShare < 0.30) return 'no_emergence';
   if (churnScore >= 0.72 && longestRun30 < 60) return 'constant_churn';
   if (declinePhase !== null && declineDuration !== null && declineDuration < 20) return 'cliff_collapse';
+  if (args.longestReign40 >= 600) return 'permanent_lock_in';
   if (
     peakLeaderShare >= 0.40 &&
     finalLeaderShare >= 0.40 &&
@@ -158,28 +177,28 @@ function getRecentBreakawaysFromRuler(state: GalaxyState, ruler: Star, window: n
 }
 
 export function computeEmpireLifecycleMetrics(state: GalaxyState): EmpireLifecycleMetrics {
-  const nonMinorStars = Array.from(state.stars.values()).filter((star) => star.tier !== StarTier.Minor);
-  const totalNonMinorStars = Math.max(1, nonMinorStars.length);
-  const rulers = nonMinorStars.filter((star) => star.ruler === star.id);
+  const allStars = Array.from(state.stars.values());
+  const totalStars = Math.max(1, allStars.length);
+  const rulers = allStars.filter((star) => star.ruler === star.id);
   const rankedRulers = rulers
     .map((ruler) => ({
       ruler,
-      count: getNonMinorControlledCount(ruler, state),
+      count: getControlledCount(ruler, state),
       recentEvents: getRecentEvents(ruler, state.phase, 80),
     }))
     .sort((a, b) => b.count - a.count || b.recentEvents - a.recentEvents);
 
   const leader = rankedRulers[0] ?? null;
-  const leadingEmpireShare = leader ? leader.count / totalNonMinorStars : 0;
-  const phaseTurnoverEvents = state.phaseConquestLog?.filter((record) => record.phase === state.phase).length ?? 0;
-  const polityTurnoverEvents = nonMinorStars.reduce((sum, star) => {
+  const leadingEmpireShare = leader ? leader.count / totalStars : 0;
+  const phaseTurnoverEvents = state.phaseConquestLog?.filter((record) => record.phase === state.phase - 1).length ?? 0;
+  const polityTurnoverEvents = allStars.reduce((sum, star) => {
     return sum + (star.history || []).filter((event) =>
       event.phase >= state.phase - 80 &&
       (event.type === EventType.Conquest || event.type === EventType.Revolution || event.type === EventType.GovernmentTransition)
     ).length;
   }, 0);
 
-  const subjects = nonMinorStars.filter((star) => star.ruler && star.ruler !== star.id);
+  const subjects = allStars.filter((star) => star.ruler && star.ruler !== star.id);
   const stableSubjects = subjects.filter((star) => {
     const tenure = state.phase - (star.rulershipStartPhase ?? state.phase);
     return tenure >= 160 && (star.loyalty ?? 0) > 0.25;
@@ -193,11 +212,11 @@ export function computeEmpireLifecycleMetrics(state: GalaxyState): EmpireLifecyc
 
   return {
     phase: state.phase,
-    totalNonMinorStars,
+    totalStars,
     leadingEmpireId: leader?.ruler.id ?? null,
     leadingEmpireName: leader?.ruler.name ?? null,
     leadingEmpireShare,
-    majorPolityCount: rulers.filter((ruler) => getNonMinorControlledCount(ruler, state) >= 3).length,
+    majorPolityCount: rulers.filter((ruler) => getControlledCount(ruler, state) >= 3).length,
     phaseTurnoverEvents,
     polityTurnoverEvents,
     borderFreezeScore,
@@ -311,6 +330,7 @@ export function analyzeLifecycleSamples(
       churnScore: baseResult.churnScore,
       avgBorderFreezeScore: baseResult.avgBorderFreezeScore,
       phases: config.phases,
+      longestReign40: longestReignAtOrAbove(orderedSamples, 0.40),
     }),
   };
 }

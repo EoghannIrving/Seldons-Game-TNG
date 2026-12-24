@@ -5,6 +5,7 @@
  * Phase 5: Added stability threshold to prevent rapid ruler changes
  */
 
+import { allowLoss } from './loss-limit';
 import { Star, GalaxyState, Trait, StarTier, EventType, CrisisType, Dynasty, Dynast, DynasticRelationship, ConquestRecord, GovernmentType } from './types';
 import { resolveSuccession, computeRulerLifespan } from './government';
 import { SeededRandom } from '../utils/seeded-random';
@@ -412,12 +413,12 @@ export function determineRuler(
   // immediately; more distant or weaker stars must grow before they can project that far.
   //
   // The multiplier is calibrated so that:
-  //   - A very close strong neighbour (inf/power ratio > 0.10) can still conquer quickly.
-  //   - A distant or weak star (ratio < 0.10) cannot epsilon-grab an independent star.
-  // At 0.10: a star at squared-distance 100 needs 10× the target's power to conquer it.
-  // At the median nearby squared-distance (~29) it needs ~3× the target's power.
-  // This allows gradual consolidation over 10–30 phases rather than instant galaxy-sweep.
-  const INDEPENDENCE_THRESHOLD = 0.10;
+  //   - A very close strong neighbour (inf/power ratio > 0.05) can still conquer quickly.
+  //   - A distant or weak star (ratio < 0.05) cannot epsilon-grab an independent star.
+  // At 0.05: a star at squared-distance 100 needs 5× the target's power to conquer it.
+  // At the median nearby squared-distance (~29) it needs ~1.5× the target's power.
+  // Lower values let empires form more often; 0.10 left many runs with none.
+  const INDEPENDENCE_THRESHOLD = 0.05;
   let bestInfluence = isCurrentlyIndependent ? star.power * INDEPENDENCE_THRESHOLD : 0;
   let incumbentOvertakeMargin = 1.0;
   let postHandoverInertiaMargin = 1.0;
@@ -861,7 +862,7 @@ function computeEmpireStageProfile(
       share,
       conquestProjectionScale: 1 + (boostBase + (boostSpan * progress)) + ((cohesion - 0.5) * 0.06),
       holdCohesionScale: 1 + ((cohesion - 0.5) * 0.08),
-      revoltMultiplierScale: 0.82 + (0.14 * progress), // 0.82..0.96
+      revoltMultiplierScale: (0.82 + (0.14 * progress)) * 0.7, // 0.57..0.67
       revoltThresholdShift: -0.025 + (0.015 * progress),
     };
   }
@@ -2144,6 +2145,7 @@ export function checkRevolutionConditions(galaxy: GalaxyState): void {
         const previousRulerStar = galaxy.stars.get(previousRuler);
         const perPhaseBudget = previousRulerStar ? getPerPhaseRevoltLossBudget(previousRulerStar) : 1;
         if (usedLosses >= perPhaseBudget) continue;
+        if (previousRulerStar && !allowLoss(previousRulerStar, galaxy.phase)) continue;
         revoltLossUsedByRuler.set(previousRuler, usedLosses + 1);
         const previousRulerName = galaxy.stars.get(previousRuler)?.name || previousRuler;
         

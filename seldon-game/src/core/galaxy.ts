@@ -4,6 +4,7 @@
  * Phase 2: Planet Personalities
  */
 
+import { allowLoss, trackDominance } from './loss-limit';
 import {
   Star,
   GalaxyConfig,
@@ -663,6 +664,14 @@ export class Galaxy {
       }
     }
 
+    // Limit rival conquests from a large empire while its capital still stands.
+    for (const [starId, newRuler] of newRulers) {
+      const previous = previousRulers.get(starId);
+      if (!previous || previous === starId || newRuler === previous || newRuler === starId) continue;
+      if (newRulers.get(previous) !== previous) continue;
+      if (!allowLoss(this.state.stars.get(previous)!, this.state.phase)) newRulers.set(starId, previous);
+    }
+
     for (const [starId, newRuler] of newRulers) {
       const star = this.state.stars.get(starId);
       if (star) star.ruler = newRuler;
@@ -670,6 +679,7 @@ export class Galaxy {
 
     // 4. Update subject lists
     updateSubjectLists(this.state);
+    trackDominance(this.state.stars.values(), this.state.phase);
     this.recordDynastySuccessionChanges(previousRulers);
 
     // 5. Phase 5: Update dynasty ages, vitality, and loyalty

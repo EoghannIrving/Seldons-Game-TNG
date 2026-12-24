@@ -343,7 +343,7 @@ export interface SuccessorStateRecord {
 
 export interface EmpireLifecycleMetrics {
   phase: number;
-  totalNonMinorStars: number;
+  totalStars: number;
   leadingEmpireId: string | null;
   leadingEmpireName: string | null;
   leadingEmpireShare: number;
@@ -466,6 +466,11 @@ export interface StarHistoryTracking {
 export interface Star {
   // Trend state for event detection; set by initializeStarTracking()
   historyTracking?: StarHistoryTracking;
+
+  // Loss limit for large empires (see loss-limit.ts)
+  dominantSince?: number;
+  lossWindow?: number;
+  lossUsed?: number;
 
   // Identity
   id: string;

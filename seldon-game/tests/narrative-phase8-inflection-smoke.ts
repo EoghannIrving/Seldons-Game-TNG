@@ -50,6 +50,8 @@ function testMilitaristicWarFraming(): void {
 
   // Force militaristic trait
   star.traits = [Trait.Militaristic];
+  // Neutral stability, so the structural "resilient" line does not outrank the trait line.
+  star.stability = 0.5;
   // Inject a war event
   star.history.push({
     type: EventType.WarDeclared,

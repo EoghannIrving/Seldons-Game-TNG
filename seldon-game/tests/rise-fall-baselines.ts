@@ -38,8 +38,8 @@ export const RISE_FALL_SCENARIO_RUNS: readonly RiseFallBaselineRun[] = [
     phases: 1000,
     sampleInterval: 20,
     label: 'Random 120',
-    expectedClassification: 'no_emergence',
-    scenarioFocus: 'Formation failure reference: peak leader share never reaches 30%',
+    expectedClassification: 'constant_churn',
+    scenarioFocus: 'Churn reference: an empire barely forms (peak about 32%) and does not hold',
   },
   {
     seed: 42,
