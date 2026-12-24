@@ -113,6 +113,19 @@ export function appendDemographicSnapshot(data: DemographicsData, snapshot: Demo
   return series;
 }
 
+/** Drops rows recorded at or after the given phase. Rows are stored in phase order. */
+export function removeDemographicSnapshotsFrom(series: DemographicSeries, phase: number): void {
+  while ((series.phase[series.phase.length - 1] ?? -1) >= phase) {
+    series.phase.pop();
+    series.totalPopulation.pop();
+    series.averageTech.pop();
+    series.maxPower.pop();
+    series.activeWars.pop();
+    series.activeCrises.pop();
+    series.imperialPower.pop();
+  }
+}
+
 export function getDemographicsCount(data: DemographicsData): number {
   return isDemographicSeries(data) ? data.phase.length : normalizeDemographicsData(data).phase.length;
 }

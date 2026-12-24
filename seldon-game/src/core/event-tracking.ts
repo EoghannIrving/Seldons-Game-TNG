@@ -9,40 +9,10 @@
  * - Government transitions (ideology drift, coups, revolutions) — Phase 10
  */
 
-import { Star, GalaxyState, EventType, HistoricalEvent, StarTier, ConquestRecord } from './types';
+import { Star, GalaxyState, EventType, HistoricalEvent, StarTier, ConquestRecord, StarHistoryTracking } from './types';
 import { Galaxy } from './galaxy';
 import { DEFAULT_CONQUEST_RECOVERY } from './stability-config';
 
-/**
- * Track historical state for event detection
- * Stored per star to detect trends over time
- */
-interface StarHistoricalState {
-  previousRuler: string | null;
-  previousStrength: number;
-  // Phase 10: previousEpoch removed — government transitions tracked in government.ts
-  consecutiveGrowthPhases: number;    // Positive = growth, negative = decline
-  strengthHistory: number[];          // Last 10 phases for trend detection
-  lastRevolutionPhase: number;        // Phase 3: Cooldown tracking
-  lastGoldenAgePhase: number;         // Golden age cooldown tracking
-  golden_active: boolean;             // Phase 5.6: Track if golden age is active
-  goldenTier: 'none' | 'post_war_boom' | 'true_golden_age';
-
-  // Phase 5.6: Golden Age Gating
-  goldenStreak: number;
-  trueGoldenStreak: number;
-  darkStreak: number;
-  previousTradeRouteCount: number;
-  previousStability: number;
-  
-  // Phase 5.7: Dark Age Logic
-  recoveryStreak: number; // Tracks phases of high stability for recovery
-  tradeRouteHistory: number[]; // History of trade route counts for shock detection
-  shockPhases: number[]; // Phases where economic shock occurred
-}
-
-// Map to store historical state for each star
-const historicalStates = new Map<string, StarHistoricalState>();
 const POST_WAR_BOOM_CODE = 'post_war_boom';
 const TRUE_GOLDEN_AGE_CODE = 'true_golden_age';
 const TRUE_GOLDEN_PEACE_WINDOW = 12;
@@ -57,7 +27,7 @@ const EMPIRE_DOMINANCE_GRACE_PHASES = 200; // Extended: new hegemons need more t
  * Initialize historical tracking for a star
  */
 export function initializeStarTracking(star: Star): void {
-  historicalStates.set(star.id, {
+  star.historyTracking = {
     previousRuler: star.ruler,
     previousStrength: star.strength,
     consecutiveGrowthPhases: 0,
@@ -74,7 +44,7 @@ export function initializeStarTracking(star: Star): void {
     recoveryStreak: 0,
     tradeRouteHistory: [star.tradeRoutes.length],
     shockPhases: [],
-  });
+  };
 }
 
 /**
@@ -170,12 +140,12 @@ export function detectAndRecordEvents(galaxy: GalaxyState, galaxyInstance?: Gala
   if (!galaxy.stars) return;
   for (const star of galaxy.stars.values()) {
     // Initialize tracking if new star
-    if (!historicalStates.has(star.id)) {
+    if (!star.historyTracking) {
       initializeStarTracking(star);
       continue;
     }
 
-    const state = historicalStates.get(star.id)!;
+    const state = star.historyTracking;
     const events: HistoricalEvent[] = [];
     star.darkAgeDuration = star.darkAge ? ((star.darkAgeDuration ?? 0) + 1) : 0;
     star.severeDarkAgeDuration = star.severeDarkAge ? ((star.severeDarkAgeDuration ?? 0) + 1) : 0;
@@ -331,7 +301,7 @@ function detectRulerChangeEvent(
  */
 function detectTrendEvent(
   star: Star,
-  state: StarHistoricalState,
+  state: StarHistoryTracking,
   galaxy: GalaxyState,
   currentPhase: number,
   galaxyInstance?: Galaxy
@@ -658,27 +628,11 @@ export function getEventsByType(star: Star, type: EventType): HistoricalEvent[] 
 }
 
 /**
- * Phase 3: Get the phase of the last revolution for a star
- * Used for cooldown checking in revolution triggers
- */
-export function getLastRevolutionPhase(starId: string): number {
-  const state = historicalStates.get(starId);
-  return state?.lastRevolutionPhase ?? -100; // Default: cooldown expired
-}
-
-/**
- * Clear historical tracking (for galaxy reset)
- */
-export function clearHistoricalTracking(): void {
-  historicalStates.clear();
-}
-
-/**
  * Pre-Conquest check for Golden Age termination
  * Ensures Golden Ages end BEFORE military calculations if stability/fatigue conditions are met
  */
 export function preUpdateGoldenAgeCheck(star: Star, currentPhase: number): void {
-  const state = historicalStates.get(star.id);
+  const state = star.historyTracking;
   if (!state) return;
 
   // Fatigue > 75

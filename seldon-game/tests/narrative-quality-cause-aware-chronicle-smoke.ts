@@ -70,8 +70,8 @@ function testWarPopulationLossUsesDeathLanguage(): void {
   report.windowSignals!.dominantCauseTags = ['war'];
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
-  assert(/Deaths and displacement accumulated under war pressure\./.test(close), `expected war death/displacement line, got: ${close}`);
-  assert(close.includes('Primary risk:'), 'risk vector should still be present');
+  assert(/fewer than those who had entered it — the war had seen to that\./.test(close), `expected war death/displacement line, got: ${close}`);
+  assert(/reliance on outside trade/.test(close), 'risk vector should still be present');
   console.log('  [PASS] war + population loss => human-impact war wording');
 }
 
@@ -80,7 +80,7 @@ function testPlaguePopulationLossUsesDeathLanguage(): void {
   report.windowSignals!.dominantCauseTags = ['plague'];
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
-  assert(/Plague deaths mounted through the window\./.test(close), `expected plague death wording, got: ${close}`);
+  assert(/The plague left the count plainly smaller/.test(close), `expected plague death wording, got: ${close}`);
   console.log('  [PASS] plague + population loss => plague deaths wording');
 }
 
@@ -89,7 +89,7 @@ function testAmbiguousPopulationLossAvoidsDeathClaim(): void {
   report.windowSignals!.dominantCauseTags = [];
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
-  assert(close.includes('Population losses became a lived cost of the window.'), `expected neutral population-loss wording, got: ${close}`);
+  assert(close.includes('The population at the close was smaller than at the open'), `expected neutral population-loss wording, got: ${close}`);
   assert(!/deaths/i.test(close), `ambiguous population loss should not assert deaths. Got: ${close}`);
   console.log('  [PASS] ambiguous population loss => neutral wording');
 }
@@ -211,7 +211,7 @@ function testTradeDisruptionDependencyShockUsesShortageLanguage(): void {
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
   assert(
-    /Shortages spread as disrupted routes hit a trade-dependent system\./.test(close),
+    /shortages followed quickly — a system this reliant on outside supply/.test(close),
     `expected shortage/dependency wording, got: ${close}`
   );
   console.log('  [PASS] trade disruption + dependency shock => shortage wording');
@@ -243,7 +243,7 @@ function testTechRegressionUsesCapacityLanguageUnderWarPressure(): void {
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
   assert(
-    /Technical regression and maintenance debt accumulated under sustained pressure\./.test(close),
+    /accumulated technical knowledge began to slip/.test(close),
     `expected tech regression wording, got: ${close}`
   );
   console.log('  [PASS] tech regression + war => maintenance debt wording');
@@ -259,7 +259,7 @@ function testTechGrowthUsesCapacityBuildLanguage(): void {
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
   assert(
-    /Institutional learning and technical capacity continued to build\./.test(close),
+    /underlying knowledge base kept growing/.test(close),
     `expected tech growth wording, got: ${close}`
   );
   console.log('  [PASS] tech growth => capacity build wording');
@@ -292,7 +292,7 @@ function testAutonomySnapbackUsesGovernanceLanguage(): void {
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
   assert(
-    /Local autonomy pressure hardened as subject-world compliance thinned\./.test(close),
+    /compliance was thinning visibly/.test(close),
     `expected autonomy/compliance wording, got: ${close}`
   );
   console.log('  [PASS] autonomy snapback => governance/autonomy wording');
@@ -309,7 +309,7 @@ function testBureaucraticParalysisUsesAdministrativeOverloadLanguage(): void {
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
   assert(
-    /Administrative overload pushed the system toward bureaucratic paralysis\./.test(close),
+    /machinery of governance began to seize/.test(close),
     `expected bureaucratic overload wording, got: ${close}`
   );
   console.log('  [PASS] bureaucratic paralysis => overload wording');
@@ -347,9 +347,13 @@ function testChronicleImpactBudgetCapsAtTwoImpactSentences(): void {
 
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
-  const parts = close.split(/(?<=[.?!])\s+/).filter((s) => s.trim().length > 0);
-  const impactParts = parts.filter((p) => !p.startsWith('Primary risk:'));
-  assert(impactParts.length <= 2, `expected at most 2 impact sentences, got ${impactParts.length}: ${close}`);
+  // War and trade take the two slots; technology and governance also qualify but are dropped.
+  assert(/The war did not merely press the population/.test(close), `expected war impact, got: ${close}`);
+  assert(/shortages followed quickly/.test(close), `expected trade impact, got: ${close}`);
+  assert(
+    !/technical knowledge began to slip|compliance was thinning/.test(close),
+    `expected at most 2 impacts, got: ${close}`
+  );
   console.log('  [PASS] chronicle impact budget caps appended impact sentences');
 }
 
@@ -369,11 +373,11 @@ function testChronicleImpactBudgetPrioritizesCostAndRiskDomains(): void {
   const out = renderChronicleOverlayWithPolicy(legacyLines(), report);
   const close = out[4] ?? '';
   assert(
-    /Shortages spread as disrupted routes hit a trade-dependent system\.|Supply disruption strained commerce through the window\./.test(close),
+    /The disruption hit trade|shortages followed quickly/.test(close),
     `expected trade impact line, got: ${close}`
   );
-  assert(/Local autonomy pressure hardened as subject-world compliance thinned\./.test(close), `expected governance impact line, got: ${close}`);
-  assert(!/Technical regression and maintenance debt accumulated under sustained pressure\./.test(close), `tech line should be dropped by budget priority. Got: ${close}`);
+  assert(/compliance was thinning visibly/.test(close), `expected governance impact line, got: ${close}`);
+  assert(!/accumulated technical knowledge began to slip/.test(close), `tech line should be dropped by budget priority. Got: ${close}`);
   console.log('  [PASS] chronicle impact budget prioritizes cost/risk domains');
 }
 

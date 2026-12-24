@@ -9,7 +9,7 @@ import { SeededRandom } from '../utils/seed-random';
 export class EventManager {
   private rng: SeededRandom;
 
-  constructor(seed: number) {
+  constructor(private readonly seed: number) {
     this.rng = new SeededRandom(seed);
   }
 
@@ -18,6 +18,7 @@ export class EventManager {
    */
   public generateEvents(galaxy: GalaxyState): GalacticEvent[] {
     const newEvents: GalacticEvent[] = [];
+    this.rng.setState(galaxy.eventRngState ?? this.seed);
     
     // Chance for a new event: 5% per phase (approx once every 20 phases)
     if (this.rng.random() < 0.05) {
@@ -28,6 +29,7 @@ export class EventManager {
       }
     }
 
+    galaxy.eventRngState = this.rng.getState();
     return newEvents;
   }
 

@@ -435,7 +435,38 @@ export interface CivilizationPreservationScore {
 }
 
 // Core Star interface
+/**
+ * Track historical state for event detection
+ * Stored on each star (and so saved with it) to detect trends over time
+ */
+export interface StarHistoryTracking {
+  previousRuler: string | null;
+  previousStrength: number;
+  // Phase 10: previousEpoch removed — government transitions tracked in government.ts
+  consecutiveGrowthPhases: number;    // Positive = growth, negative = decline
+  strengthHistory: number[];          // Last 10 phases for trend detection
+  lastRevolutionPhase: number;        // Phase 3: Cooldown tracking
+  lastGoldenAgePhase: number;         // Golden age cooldown tracking
+  golden_active: boolean;             // Phase 5.6: Track if golden age is active
+  goldenTier: 'none' | 'post_war_boom' | 'true_golden_age';
+
+  // Phase 5.6: Golden Age Gating
+  goldenStreak: number;
+  trueGoldenStreak: number;
+  darkStreak: number;
+  previousTradeRouteCount: number;
+  previousStability: number;
+
+  // Phase 5.7: Dark Age Logic
+  recoveryStreak: number; // Tracks phases of high stability for recovery
+  tradeRouteHistory: number[]; // History of trade route counts for shock detection
+  shockPhases: number[]; // Phases where economic shock occurred
+}
+
 export interface Star {
+  // Trend state for event detection; set by initializeStarTracking()
+  historyTracking?: StarHistoryTracking;
+
   // Identity
   id: string;
   name: string;
@@ -645,6 +676,10 @@ export interface GalaxyState {
   // Phase 6: Structured conquest log — one entry per ruler change per phase.
   // Populated by applyConquestTransition() and checkRevolutionConditions().
   phaseConquestLog: ConquestRecord[];
+
+  // Position of the galactic event random generator, so that a loaded or
+  // rewound game continues the same sequence. Unset until the first phase runs.
+  eventRngState?: number;
 }
 
 // Camera for rendering

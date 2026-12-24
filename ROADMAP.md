@@ -1,6 +1,6 @@
 # Seldon's Game TNG Roadmap
 
-**Last Updated:** 2026-07-19
+**Last Updated:** 2026-12-24
 **Current Version:** v0.9.0
 **Planning Status:** Canonical active planning document
 
@@ -48,6 +48,11 @@ Acceptance checks:
 **Status:** ACTIVE
 **Goal:** Use the harness results to reduce lock-in without creating noisy churn.
 
+Status at 2026-12-24 (after the reload and rewind continuity fix, which left uninterrupted runs unchanged):
+- Maintained baseline suite (`diag:rise-fall`): 2 of 2 runs `healthy_lifecycle`.
+- Scenario suite (`diag:rise-fall:scenarios`): 2 of 5 `healthy_lifecycle`, 1 `no_emergence` (`Random 120 / seed 42`), 2 `unresolved_decline` (`Spiral 120 / seed 42` at 1200 and 1500 phases).
+- Next step: resolve the `no_emergence` and `unresolved_decline` cases. That is enough to start Investigation Gameplay v2; it does not need every scenario to be healthy.
+
 Planned work:
 - Use `diag:rise-fall` as the balance decision engine.
 - Tune one scenario branch at a time; first `unresolved_decline` pass found a successor-rich classifier/window issue and added mature-hegemon successor protection.
@@ -58,7 +63,7 @@ Planned work:
 - Use the harness to tune structural pressure stocks conservatively.
 - Preserve the target arc: emergence, meaningful hold, overextension, fracture, successor states, and possible recovery.
 - Avoid flat global revolt boosts unless the harness shows a narrow need.
-- Do not advance Investigation Gameplay v2 until the default rise-fall suite produces more reliable healthy or explainable failure outputs.
+- Do not advance Investigation Gameplay v2 until the scenario suite produces healthy or explainable outputs for its current failure cases.
 
 Scenario playbook:
 - `no_emergence`: strengthen early/mid empire formation; likely levers are contender projection, lower pre-hegemon revolt pressure, and softer early size falloff for 10-40 subject empires. Guard against one permanent empire.
@@ -101,15 +106,13 @@ Acceptance checks:
 - Cases remain deterministic for a fixed seed and phase.
 - `npm.cmd run build`, `npm.cmd run test:investigations`, and relevant Encyclopedia interaction tests pass.
 
-### Priority 4: Dynasty Family Tree Coherence
-**Status:** PLANNED
-**Goal:** Finish the still-valid Phase 10G work: biologically plausible lifespans, naming fixes, and descendant views.
+### Priority 4: Dynasty Family Tree, Remaining Items
+**Status:** MOSTLY IMPLEMENTED
+**Goal:** Close the gaps left in Phase 10G. See the Phase 10G section for what already works.
 
 Planned work:
-- Tech-scaled lifespan and succession timing.
-- Proper Roman numeral naming and spouse names.
-- Descendant-first family tree rendering.
-- Optional dynasty characteristics after the core fixes.
+- Regnal numbering for dynasts who share a name within a house.
+- Optional gameplay effects for dynasty traits (discuss before implementing).
 
 ---
 
@@ -124,14 +127,9 @@ This means:
 - Trade route integration taking 200 phases spans a millennium — deep structural change
 - Republic "terms" of 40–70 phases are more like dynastic political eras than election cycles
 
-**Implications for dynasty mechanics (to be corrected in Phase 10G):**
-- Current death thresholds (rulerAge > 40 phases = > ~200–400 years) are far too late — rulers are effectively immortal
-- Heir generation window (age 18–50 phases = ~90–500 years) is biologically absurd
-- Spouse generation (age > 20 phases = > ~100–200 years) is similarly broken
-- All dynasty age thresholds need to be recalibrated to match the 5–10 year phase scale
-- A realistic ruler lifespan is 5–15 phases (one working life at ~7 years/phase = 35–105 years)
-- Heir generation should be possible from age 2–8 phases (roughly 10–80 years old)
-- These corrections are prerequisite for the family tree to produce meaningful generational depth
+**Implications for dynasty mechanics (applied in Phase 10G):**
+- Ruler lifespan is computed from administrative tech, traits and government type (`computeRulerLifespan` in `government.ts`).
+- Heir and spouse generation, Republic terms and Oligarchy rotation are expressed on the same phase scale.
 
 This document contains features and enhancements that are planned but not yet implemented. For completed features, see [`PRODUCTION_NOTES.md`](./PRODUCTION_NOTES.md).
 
@@ -157,60 +155,16 @@ Sub-phases delivered:
 - **10F:** Theocracy peaceful conversion (Religious Conquest). Ideology pressure + hard government flip. Converter/target history events, narrative `religious_conversion` templates, "Faith of:" display in LINEAGE and encyclopedia, notifications.
 
 ### Phase 10G: Dynasty Family Tree
-**Status:** PLANNED
-**Concept:** Make the dynasty system biologically coherent and visually readable as a true multi-generational family tree, with ruler lifespans scaled to tech level and a descendant-first display.
+**Status:** MOSTLY IMPLEMENTED (checked against the code 2026-12-24)
 
-#### Design Constraints
+Implemented:
+- **10G-i:** tech-scaled ruler lifespan with trait and government modifiers, a death chance that rises past the lifespan, recalibrated heir and spouse generation, Republic terms of 3-8 phases, Oligarchy rotation of 2-5 phases, and culture-based heir and spouse names.
+- **10G-ii:** descendant view in the Lineage tab (up to 3 generations of ancestors and 2 of descendants, living and dead shown differently, "...and N more heirs" past 6 children).
+- **10G-iii (partial):** dynasties have founding traits, children inherit each with about 60% probability, and the tree shows them as tags.
 
-**Time scale (canonical):** 1 phase ≈ 5–10 years (deliberately nebulous; a generation-scale interval).
-- A 500-phase simulation spans ~2,500–5,000 years.
-- A ruler reigning 8 phases has held power for ~40–80 years — a full political career.
-- Dark ages of 20–50 phases are civilisational collapses spanning centuries.
-
-**Lifespan scales with tech:** At low tech humans live ~50 years (~7 phases). At post-scarcity tech, 150–200 years (~20–28 phases) is plausible. Lifespan is a function of `administrativeTech` + trait modifiers, not hardcoded per government type.
-
-**Current bugs (to fix in 10G-i):**
-- Death thresholds (rulerAge > 40–55 phases) assume 1 phase = 1 year → rulers are effectively immortal for 200–400 real years.
-- Heir generation window (age 18–50 phases) and spouse generation (age > 20 phases) are similarly broken.
-- Heir naming uses `'II'.repeat(n)` — produces `"Arcturus Line IIIII"`, not Roman numerals.
-- Spouses are named `"Consort [HouseName]"` — no actual name.
-
-#### Sub-phases
-
-**10G-i: Tech-Scaled Lifespan + Naming Fix** *(prerequisite for everything else)*
-- Replace all per-government hardcoded death thresholds with a single `computeRulerLifespan(star)` function:
-  ```
-  base = 5 + clamp(adminTech, 0, 1.2) * 20       // 5 phases (primitive) → 25 phases (post-scarcity)
-  × PostScarcity trait: ×1.4
-  × Spiritualist trait: ×1.15
-  × Stoic trait:        ×1.10
-  × Volatile trait:     ×0.80
-  × Theocracy gov:      ×1.20  (elder selection)
-  × MilitaryJunta gov:  ×0.75  (hard lives)
-  × Republic gov:       ×0.90  (term-limited anyway)
-  ```
-- Death chance formula: `max(0, rulerAge - lifespan) * 0.15` per phase (ramps steeply after lifespan exceeded).
-- Recalibrate heir generation: window = ages 1–(lifespan × 0.6); rate = 15% per phase.
-- Recalibrate spouse generation: eligible from age 1 phase; 25% per phase until married.
-- Recalibrate Republic terms: 3–8 phases (~21–56 years).
-- Recalibrate Oligarchy rotation: 2–5 phases (~14–35 years).
-- Fix heir naming: proper Roman numerals (I, II, III, IV…), not string repetition.
-- Fix spouse naming: draw from a name pool (same pool used for dynasts), not "Consort [House]".
-- Spouse `birthPhase` correction: currently set to `galaxy.phase - rulerAge + 5` which is often negative or wrong; set to `galaxy.phase - rng(1, lifespan * 0.4)` so spouse is plausibly aged.
-- Files: `government.ts` (death thresholds), `psychohistory.ts` (heir/spouse generation).
-
-**10G-ii: Descendant View**
-- Extend `FamilyTreeNode` with `children: FamilyTreeNode[]`.
-- Update `buildTree()` in `encyclopedia-entry.ts` to also traverse downward (children of current ruler and their children, max 2 generations down).
-- Update `renderNode()` in `galaxy-renderer.ts` to render children below the ruler under a "Heirs:" label, indented, with a visual marker distinguishing living vs deceased heirs.
-- Cap ancestor depth at 3 generations up, descendant depth at 2 generations down.
-- Show heir count summary if more than 5 children ("...and 3 more heirs").
-
-**10G-iii: Family Characteristics** *(lower priority, discuss before implementing)*
-- Assign 1–2 dynasty traits at founding, seeded from the star's own traits.
-- Children inherit each trait with ~60% probability.
-- Wire minor probability biases into existing systems (Martial → coup resistance, Long-Lived → lifespan bonus, Fertile → higher heir rate, etc.).
-- Display as colour-coded tags in tree nodes.
+Still open:
+- **Regnal numbering:** names come from culture pools, and nothing numbers repeats (for example "II", "III").
+- **Trait effects (lower priority, discuss before implementing):** wire minor probability biases into existing systems (Martial to coup resistance, Long-Lived to lifespan, Fertile to heir rate, and so on).
 
 ---
 

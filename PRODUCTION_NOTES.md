@@ -1,7 +1,7 @@
 # Seldon's Game TNG - Production Notes
 
 **Version:** 0.9.0 (Phase 9 Complete)
-**Date:** 2026-07-18
+**Date:** 2026-12-24
 
 This document tracks the technical evolution, design decisions, and implementation details of the project. It serves as a knowledge base for current and future developers.
 
@@ -16,6 +16,19 @@ This document tracks the technical evolution, design decisions, and implementati
 **Next work:** Investigation Gameplay v2 and long-run rise-fall balance harness. This document should record those only after implementation.
 
 ### Updates
+Update (2026-12-24):
+- Reload and Rewind Continuity Fix:
+  - Moved event-detection trend state from a module-level map shared by every `Galaxy` onto each star (`Star.historyTracking`), so it is saved, loaded and rewound with the star.
+  - Saved the galactic event random generator position (`GalaxyState.eventRngState`).
+  - Stopped rewind from recording the snapshot phase twice in demographics.
+  - Older saves still load, but cannot recover the missing state: trend tracking restarts and the event sequence restarts from the seed.
+  - Added `npm.cmd run test:reload-continuity`.
+- Test and Tooling Cleanup:
+  - Added `npm.cmd test` (skips four slow suites) and `npm.cmd run test:all`. New `*-smoke.ts` and `*-regression.ts` files are picked up automatically.
+  - Updated two narrative tests to the current chronicle wording and regenerated the detail view render baseline.
+  - Removed one-off diagnostic scripts; the `diag:*` npm scripts remain.
+  - Stopped tracking `node_modules/` and `dist/` in git, upgraded Vite 5 to 8 (0 audit findings) and set the package version to 0.9.0.
+
 Update (2026-07-19):
 - Rise-Fall Tuning Scenario Plan:
   - Added `seldon-game/tests/rise-fall-baselines.ts` as the maintained default suite source for rise-fall diagnostics and scenario tracking.

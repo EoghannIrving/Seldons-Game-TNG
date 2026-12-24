@@ -6,7 +6,6 @@
 import { Galaxy } from './core/galaxy';
 import { GalaxyRenderer } from './rendering/galaxy-renderer';
 import { EventType, GalaxyShape, Star } from './core/types';
-import { clearHistoricalTracking } from './core/event-tracking';
 import { feedbackSystem } from './core/feedback';
 import { NarrativeGenerator } from './core/narrative';
 import {
@@ -934,7 +933,6 @@ async function recreateGalaxy(mode: GalaxyRecreateMode): Promise<void> {
     galaxy = new Galaxy(nextConfig);
     knownCrisisPhases = [];
 
-    clearHistoricalTracking();
     renderer.resetCamera();
     renderer.setSelectedStar(null);
     renderer.setHoveredStar(null);

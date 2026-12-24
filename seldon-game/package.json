@@ -1,13 +1,15 @@
 {
   "name": "seldon-game",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
+    "test": "node tests/run-all.mjs",
+    "test:all": "node tests/run-all.mjs --all",
     "test:encyclopedia-entry": "tsx tests/encyclopedia-entry-smoke.ts",
     "test:encyclopedia-narrative-mode": "tsx tests/encyclopedia-narrative-mode-smoke.ts",
     "test:encyclopedia-interactions": "tsx tests/encyclopedia-interactions-smoke.ts",
@@ -25,6 +27,7 @@
     "test:narrative-phase8-inflection": "tsx tests/narrative-phase8-inflection-smoke.ts",
     "test:narrative-phase9-chapter": "tsx tests/narrative-phase9-chapter-smoke.ts",
     "test:determinism": "tsx tests/determinism-migration.ts",
+    "test:reload-continuity": "tsx tests/reload-continuity-regression.ts",
     "test:determinism:full": "set DETERMINISM_FULL=1&& tsx tests/determinism-migration.ts",
     "test:demographics-retention": "tsx tests/demographics-retention-smoke.ts",
     "test:population-tuning": "tsx tests/population-tuning-smoke.ts",
@@ -45,7 +48,7 @@
     "terser": "^5.46.0",
     "tsx": "^4.21.0",
     "typescript": "^5.6.0",
-    "vite": "^5.4.0"
+    "vite": "^8.4.6"
   },
   "dependencies": {
     "@emotion/css": "^11.13.5",
@@ -55,7 +58,3 @@
     "zustand": "^5.0.11"
   }
 }
-
-
-
-

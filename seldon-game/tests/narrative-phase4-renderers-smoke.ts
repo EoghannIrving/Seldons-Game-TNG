@@ -44,7 +44,10 @@ function testChronicleAdapterUsesRiskVectorClose(): void {
   assert(lines.length >= 5, `expected chapter-structured recent lines, got ${lines.length}`);
   const para3 = lines[4] ?? '';
 
-  assert(para3.includes('Primary risk:'), `close paragraph should include risk vector. Got: ${para3}`);
+  const risk = NarrativeGenerator.renderRecentCanonicalReportLines(galaxy.state, star.id, { phaseWindow: 5 })
+    .find((line) => line.startsWith('Primary risk: '));
+  assert(risk?.includes('succession instability'), `fixture should resolve to succession risk. Got: ${risk}`);
+  assert(para3.includes('When the next succession comes'), `close paragraph should include risk vector. Got: ${para3}`);
   assert(!/\?\s*$/.test(para3.trim()), `close paragraph should not end with a question mark. Got: ${para3}`);
   assert(
     !para3.includes('The immediate question is whether') &&

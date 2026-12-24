@@ -8,7 +8,8 @@ The project is built using Vite, a modern and fast build tool for web projects. 
 
 **Prerequisites:**
 
-*   Node.js and npm installed.
+*   Node.js 20.19+ or 22.12+ (required by Vite 8) and npm installed.
+*   The project on a local disk. On a network share that does not allow programs to run, the build, dev server and tests fail with `EPERM` or "Access is denied".
 
 **Build Steps:**
 

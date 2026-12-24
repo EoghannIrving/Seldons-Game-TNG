@@ -50,6 +50,11 @@ If you want to run the simulation yourself:
     ```bash
     npm run dev
     ```
+4.  **Run the tests:**
+    ```bash
+    npm test            # everything except the slow suites
+    npm run test:all    # everything, including long simulation runs
+    ```
 
 ---
 

@@ -34,6 +34,7 @@ export interface SerializedGalaxyState {
   dynastySuccessionArchiveByStar?: Record<string, any[]>;
   dynastySuccessionArchiveVersion?: number;
   phaseConquestLog?: any[];
+  eventRngState?: number;
   // Phase 10: Government history
   governmentHistory?: Array<[string, any[]]>;
 }
@@ -59,6 +60,7 @@ export function serializeGalaxyState(state: GalaxyState): SerializedGalaxyState 
     dynastySuccessionArchiveByStar: state.dynastySuccessionArchiveByStar || {},
     dynastySuccessionArchiveVersion: state.dynastySuccessionArchiveVersion || 1,
     phaseConquestLog: state.phaseConquestLog || [],
+    eventRngState: state.eventRngState,
     governmentHistory: Array.from(state.governmentHistory?.entries() || []),
   };
 }
@@ -205,6 +207,7 @@ export function deserializeSerializedGalaxyState(data: SerializedGalaxyState): G
     dynastySuccessionArchiveByStar: successionArchiveByStar,
     dynastySuccessionArchiveVersion: data.dynastySuccessionArchiveVersion || 1,
     phaseConquestLog: data.phaseConquestLog || [],
+    eventRngState: data.eventRngState,
     governmentHistory: new Map(data.governmentHistory || []),
   };
 }

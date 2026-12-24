@@ -52,6 +52,7 @@ import { generateRegions } from './regions';
 import { EventManager } from './events';
 import {
   appendDemographicSnapshot,
+  removeDemographicSnapshotsFrom,
   createEmptyDemographicSeries,
   getDemographicPhaseWindow,
   getDemographicSnapshotAt,
@@ -847,6 +848,8 @@ export class Galaxy {
       imperialPower: Math.floor(imperialPower),
     };
 
+    // After a rewind the chart still holds this phase; replace it rather than add a second row.
+    removeDemographicSnapshotsFrom(demographics, snapshot.phase);
     appendDemographicSnapshot(demographics, snapshot);
   }
 
@@ -922,6 +925,7 @@ export class Galaxy {
         dynastySuccessionArchiveByStar: this.state.dynastySuccessionArchiveByStar ? JSON.parse(JSON.stringify(this.state.dynastySuccessionArchiveByStar)) : {},
         dynastySuccessionArchiveVersion: this.state.dynastySuccessionArchiveVersion || Galaxy.SUCCESSION_ARCHIVE_VERSION,
         phaseConquestLog: this.state.phaseConquestLog ? JSON.parse(JSON.stringify(this.state.phaseConquestLog)) : [],
+        eventRngState: this.state.eventRngState,
         governmentHistory: this.state.governmentHistory
           ? new Map(Array.from(this.state.governmentHistory.entries()).map(([id, recs]) => [id, JSON.parse(JSON.stringify(recs))]))
           : new Map(),
@@ -1019,6 +1023,7 @@ export class Galaxy {
       dynastySuccessionArchiveByStar: snapshot.dynastySuccessionArchiveByStar ? JSON.parse(JSON.stringify(snapshot.dynastySuccessionArchiveByStar)) : {},
       dynastySuccessionArchiveVersion: snapshot.dynastySuccessionArchiveVersion || Galaxy.SUCCESSION_ARCHIVE_VERSION,
       phaseConquestLog: snapshot.phaseConquestLog ? JSON.parse(JSON.stringify(snapshot.phaseConquestLog)) : [],
+      eventRngState: snapshot.eventRngState,
       governmentHistory: snapshot.governmentHistory
         ? new Map(Array.from(snapshot.governmentHistory.entries()).map(([id, recs]) => [id, JSON.parse(JSON.stringify(recs))]))
         : new Map(),
