@@ -14,12 +14,13 @@ what was asked of them, what they kept and lost, and their children.
 - **Years:** shown at 7 per phase.
 
 ## What lasts
-Some choices leave a debt, grudge, secret, point of pride or lost object. It passes down the line,
-the story told about it drifts from what happened, and a descendant may end it.
+Some choices leave something behind: a debt, grudge, secret, custom, vow, family rule, favour owed,
+and so on. It passes down the line, and how the story drifts from what happened depends on who
+tells it, so branches can differ. A descendant may end it.
 
 ## Known gaps
 - Temperament decides choices (family, principle, risk, ambition), from a few fixed rules; only the later choice can change it.
-- Each life has at most two choices; the lasting things come from a short fixed list, and their drifting stories are written in advance.
+- Each life has at most two choices; what lasts and how each story can drift are all written in advance.
 - Family troubles recur across the four families, and many have little to do with the world.
 
 This is throwaway code to judge the idea, not a starting point for the game's implementation.

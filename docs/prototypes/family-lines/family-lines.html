@@ -229,51 +229,177 @@ const RETURNS = {
 };
 
 // ---- what lasts: some choices leave something that passes down the line ----
-// told[0] is what the children hear, told[1] the grandchildren, told[2] everyone after.
+// first: what the children hear. ways: what the grandchildren, then everyone after,
+// are told, depending on who does the telling.
+// {p} who chose, {w} the relative, {o}/{O} the other family, {T} the object.
+const thing = (type, name, truth, first, grand, bitter, hush, rite) => ({ type, name, truth, first, ways: { grand, bitter, hush, rite } });
+const THINGS = {
+  'Handed it over.': thing('debt', 'The debt to the {O}', "{p} gave everything to clear {w}'s debts, and borrowed the rest from the {O}.", 'We owe the {O}, because of {w}.',
+    ['The {O} lent to us when we were great people.', 'Our house once dealt in fortunes with the {O}.'],
+    ['The {O} got their hooks into us.', 'The {O} have been bleeding us for ever.'],
+    ['There is money owing. Not at table.', 'Some things are not asked about.'],
+    ['Something is put aside for the {O} each year.', 'At midwinter a coin goes in a jar. Nobody says whose.']),
+  'Refused.': thing('rule', 'Never lend', '{p} refused {w}, who was deep in debt, to keep what was saved for the children.', 'We do not lend. Ask about {w}, if you dare.',
+    ['A careful house is a rich house.', 'Our fortune was built by never lending a coin.'],
+    ['Family will take everything you have.', 'Trust nobody, least of all your own.'],
+    ['Better not to speak of money.', 'We keep the door shut at dusk.'],
+    ['Nothing leaves the house on credit.', 'Not even a cup of salt is lent. It is unlucky.']),
+  'Paid it back in silence.': thing('secret', "{w}'s theft", '{w} took the money. {p} paid it back and never said.', 'There was some trouble about {w}. Do not ask.',
+    ['{w} moved in great affairs that had to be kept quiet.', '{w} was a spy, and {p} protected the secret.'],
+    ['{w} ruined us.', 'Somebody in this family was a thief, and it was {p}.'],
+    ['We had a hard stretch once.', 'There is a name we do not give to children.'],
+    ['Accounts are settled before anyone sleeps.', 'We count the spoons at night, and laugh, and do it anyway.']),
+  'Told the neighbours the truth.': thing('harm', '{p} told on {w}', '{p} told the neighbours what {w} had done, and {w} left the district.', '{p} would not cover for {w}.',
+    ['{p} was the most honest person on Gaia.', '{p} was a famous judge.'],
+    ['{p} sold {w} to the neighbours.', 'Watch your own kin. They will give you up.'],
+    ['{w} moved away.', 'There was a relative. No one remembers the name.'],
+    ['We say it out, whatever it costs.', 'A child who lies sleeps on the floor. It was always so.']),
+  'Gave the names.': thing('harm', 'The names given to Aurora', "{p} gave Aurora's office a name from the {o} family.", '{p} did what had to be done.',
+    ['Aurora itself relied on us.', 'We were trusted advisers to the governors.'],
+    ['The {O} had it coming.', 'The {O} tell lies about us.'],
+    ['We got by in those days.', 'Nothing happened in those days.'],
+    ['Say nothing a {o} can hear.', 'We lower our voices near the {O}. It is good manners.']),
+  'Said nothing.': thing('rule', 'Say nothing', "{p} refused to give names to Aurora's office, and lost advancement for it.", 'Say nothing to people with lists.',
+    ['{p} defied the whole of Aurora without a word.', '{p} was tortured and never spoke.'],
+    ['Officials are all the same. Give them nothing.', 'Never answer anyone who writes things down.'],
+    ['Keep your head down.', 'Quiet people live longer.'],
+    ['No names are spoken to strangers.', 'Children give a false name at the door, for luck.']),
+  'Hid the papers.': thing('pride', 'The hidden papers', '{p} hid papers for the resistance, and the house was searched.', '{p} hid the papers.',
+    ['{p} fought Aurora.', '{p} freed Gaia.'],
+    ['{p} risked us all, and got no thanks.', 'Causes eat families.'],
+    ['Something was under the floor once.', 'Do not lift that board.'],
+    ['One floorboard is left loose.', 'Every new house is built with a loose board. Nobody knows why.']),
+  'Turned them away.': thing('grudge', "The {O}' closed door", '{p} turned away friends from the {o} family who were in danger.', 'The {O} stopped calling.',
+    ['The {O} were jealous of our standing.', 'We cast the {O} out for plotting.'],
+    ['The {O} turned on us.', 'Never trust a {o}.'],
+    ['We never had much to do with the {O}.', 'The {O}? I could not tell you.'],
+    ['The door is not opened after dark.', 'We knock twice, and a {o} knocks once, so we know.']),
+  'Would not attend.': thing('grudge', 'The wedding nobody attended', '{w} married a {o}, whose family had once cheated this one, and {p} stayed away.', 'We do not speak of the wedding.',
+    ['We refused a match beneath us.', 'A {o} once begged to marry into our line.'],
+    ['The {O} took one of ours.', 'Never trust a {o}.'],
+    ['There was a cousin, somewhere.', 'No one went anywhere in those years.'],
+    ['We do not dance at weddings.', 'A bride leaves one chair empty. It is the custom.']),
+  'Stood up at the wedding.': thing('pride', 'The wedding {p} stood up at', '{p} stood up for {w}, who married into the {o} family, while the rest stayed away.', '{p} stood by {w} when no one else would.',
+    ['{p} ended the war between the two houses.', 'Our line was founded on a great alliance.'],
+    ['{p} chose the {O} over us.', 'We were split by a fool.'],
+    ['There are {O} somewhere in the family.', 'Some of our people have other names.'],
+    ['At weddings one guest stands alone to drink.', 'The youngest stands up at every wedding, and nobody remembers for whom.']),
+  'Stayed to nurse them.': thing('vow', 'The promise to {w}', '{p} gave up a chance to nurse {w}, and promised at the end that the house would stay together.', '{p} promised {w} that we would stay together.',
+    ['We are sworn never to be parted.', 'An ancient oath binds our house.'],
+    ['{w} chained {p} with a promise.', 'This family holds you until you rot.'],
+    ['{w} was ill a long time.', 'We look after our own. That is all.'],
+    ['The eldest sits with the sick.', 'A chair by the bed is never moved, even when the bed is empty.']),
+  'Gave it.': thing('rite', 'A lamp for {w}', '{w} shipped out to the far worlds with the blessing of {p}, and did not come back.', 'We light a lamp for {w}, out among the stars.',
+    ['{w} rules a world out there.', 'We are cousins to kings on the far stars.'],
+    ['{w} forgot us the moment the ship lifted.', 'People who leave do not care who waits.'],
+    ['Someone went away.', 'The lamp is for safety.'],
+    ['The lamp is lit on the first cold night.', 'The lamp is for luck with the harvest.']),
+  'Forbade it.': thing('guilt', 'Keeping {w} at home', '{p} forbade {w} to leave. {w} stayed, and did not forgive it.', '{p} kept {w} at home, and regretted it.',
+    ['{p} saved {w} from certain death.', 'Every ship our people refused was lost.'],
+    ['{p} caged {w}.', 'The old ones will keep you from any life at all.'],
+    ['{w} never travelled.', 'We are not travellers.'],
+    ['No one is told not to go.', 'Whoever leaves is given bread, and no one may argue.']),
+  'Gave up the place so the other could come.': thing('favour', 'The life the {O} owe', '{p} gave up a place on the last ship from Alphecca so that a {o} could board.', 'A {o} is alive because of {p}.',
+    ['The {O} swore to serve us for ever.', 'The {O} are our vassals by ancient right.'],
+    ['The {O} took our place and never looked back.', 'The {O} owe us, and they know it.'],
+    ['We were late for a ship once.', 'Ships are not to be trusted.'],
+    ['A {o} is always fed at our table.', 'We lay one extra place. It is for a {o}, whoever that is.']),
+  'Took them by the arm and boarded.': thing('guilt', 'The one left at Alphecca', "{p} dragged {w} aboard the last ship, leaving behind someone {w} loved.", 'Somebody was left at Alphecca so that we could live.',
+    ['We led the great escape from Alphecca.', '{p} brought a whole people home.'],
+    ['{p} left them to die.', 'We are the sort who leave people.'],
+    ['Alphecca was a bad business.', 'Do not say Alphecca in this house.'],
+    ['We count heads before any door is shut.', 'Nobody may leave a room last. It brings bad dreams.']),
+  'Went to Alphecca.': thing('pride', 'The Alphecca money', "{p} went to govern Alphecca for land and office, against {w}'s pleading.", 'The money is from Alphecca. Be quiet about it.',
+    ['We were people of consequence off-world.', 'We are descended from the lords of Alphecca.'],
+    ['{p} got rich on other people.', 'Our bread was stolen bread.'],
+    ['We had a little once.', 'Nobody knows where the silver came from.'],
+    ['One silver piece is never spent.', 'A silver coin goes under the cradle.']),
+  'Stayed and answered for the work.': thing('pride', 'The true figures', '{p} stayed and lost the post instead of disowning the true record.', '{p} would not lie about the figures.',
+    ['{p} was a great official who was wronged.', 'Our family used to govern Gaia.'],
+    ['Honesty was what ruined us.', 'Tell them what they want to hear.'],
+    ['{p} had some office, and lost it.', 'We are not people who hold office.'],
+    ['Sums are always checked twice.', 'We recite the old numbers at table. They mean something.']),
+  'Told the truth.': thing('secret', 'What was told to the auditor', "{p} told an auditor it was {w} who altered the figures to feed a village. {w} was taken away.", '{w} was taken away over some figures.',
+    ['{w} was a rebel hero.', '{w} led the hungry against the government.'],
+    ['{p} gave {w} to the auditor.', 'There is a traitor in our blood.'],
+    ['{w} went away on business.', 'There was never any {w}.'],
+    ['A loaf is left out for whoever needs it.', 'We leave bread on the sill. Birds take it.']),
+  'Took the blame.': thing('rite', "{p}'s false confession", '{p} took the blame for what {w} did, and lost post, house and name.', '{p} was not guilty. Remember that.',
+    ['{p} was a martyr.', 'Gaia owes its survival to {p}.'],
+    ['{w} let {p} hang for it.', 'Never carry another person’s load.'],
+    ['{p} made some mistake at work.', 'It is all a long time ago.'],
+    ['When a plate breaks, someone says "mine".', 'Children take turns saying "it was me". It is a game.']),
+  'Went with them.': thing('kin', 'Our people with the Whassalian', '{p} left Gaia for ever to stay with {w}.', 'We have kin on the Whassalian worlds.',
+    ['We are of Whassalian blood.', 'A fleet of our cousins will come one day.'],
+    ['They ran off and left the rest of us.', 'Foreigners take the best of us.'],
+    ['Someone married out.', 'We do not get letters.'],
+    ['A few Whassalian words are used at table.', 'We sing a song nobody can translate.']),
+  'Would not sign.': thing('pride', 'The paper {p} would not sign', '{p} would not sign that the dismissal was just, and the way back was closed.', '{p} would not sign.',
+    ['{p} stood alone against the whole state.', 'No one of our blood has ever bowed.'],
+    ['Pride cost us our schooling.', 'Sign anything. Eat.'],
+    ['There was a paper. It does not matter now.', 'We are not much for reading.'],
+    ['Nothing is signed on a first reading.', 'Our people make a mark and never write a name.']),
+  'Signed.': thing('secret', 'What {p} signed', '{p} signed that the dismissal was just, to get work and schooling for the children.', '{p} signed, so that we could go to school.',
+    ['{p} negotiated a great settlement.', '{p} was restored to high office with honour.'],
+    ['{p} crawled back to them.', 'We were bought with a school place.'],
+    ['Things were sorted out.', 'There is nothing to tell.'],
+    ['Every child is made to finish school.', 'The first school day is a feast, and someone weeps.']),
+  sold: thing('lost', 'The loss of {T}', '{p} sold {T} in a bad winter to keep {w} alive.', "We had {T} once. It bought {w}'s life.",
+    ['We once had treasures.', 'A fortune was taken from this house.'],
+    ['{w} cost us everything.', 'Somebody cheated us out of {T}.'],
+    ['It was mislaid.', 'I do not think there ever was such a thing.'],
+    ['There is a space on the wall that is left bare.', 'A nail is driven by the door and nothing is hung on it.']),
+  grief: thing('guilt', 'What was kept instead of {w}', '{p} held on to {T} through a bad winter, and {w} died.', "{T} stayed. {w} did not.",
+    ['{T} is the soul of this house.', 'Our house will fall if {T} is ever sold.'],
+    ['{p} let {w} die for a thing.', 'This house loves goods more than people.'],
+    ['{w} died young.', 'It was a long winter.'],
+    ['{T} is wrapped in cloth and never used.', 'Once a year {T} is washed, in silence.']),
+};
 function leaves(p, other) {
-  const c = p.choice, me = p.first, w = c.who.n, O = other + 's';
-  const make = (type, name, truth, told) => ({ type, name, truth, told, other, origin: p, thing: p.trade.thing });
-  if (c.did === 'Handed it over.') return make('debt', `The debt to the ${O}`, `${me} gave everything to clear ${w}'s debts, and borrowed the rest from the ${O}.`,
-    [`We owe the ${O}, because of ${w}.`, `We owe the ${O}. Someone borrowed from them.`, `We have always owed the ${O}. Nobody says why.`]);
-  if (c.did === 'Paid it back in silence.') return make('secret', 'The theft', `${w} took the money. ${me} paid it back and never said.`,
-    [`There was some trouble about ${w}. Do not ask.`, 'Somebody in this family was a thief.', `${me} was a thief.`]);
-  if (c.did === 'Gave the names.') return make('informer', `The names given to Aurora`, `${me} gave Aurora's office a name from the ${other} family.`,
-    [`${me} did what had to be done.`, 'We got on well with the old government.', `The ${O} tell lies about us.`]);
-  if (c.did === 'Would not attend.' || c.did === 'Stood up at the wedding.') return make('grudge', `The quarrel with the ${O}`, `${w} married a ${other}, whose family had once cheated this one, and it split the house.`,
-    [`We do not speak of the wedding, or much to the ${O}.`, `The ${O} took one of ours.`, `Never trust a ${other}.`]);
-  if (c.did === 'Turned them away.') return make('grudge', `The ${O}' closed door`, `${me} turned away friends from the ${other} family who were in danger.`,
-    [`The ${O} stopped calling.`, `The ${O} turned on us.`, `Never trust a ${other}.`]);
-  if (c.did === 'Hid the papers.') return make('pride', 'The hidden papers', `${me} hid papers for the resistance, and the house was searched.`,
-    [`${me} hid the papers.`, `${me} fought Aurora.`, `${me} freed Gaia.`]);
-  if (c.did === 'Stayed and answered for the work.') return make('pride', 'The true figures', `${me} stayed and lost the post instead of disowning the true record.`,
-    [`${me} would not lie about the figures.`, `${me} was a great official who was wronged.`, 'Our family used to govern Gaia.']);
-  if (c.flag === 'alphecca') return make('pride', 'The Alphecca money', `${me} went to govern Alphecca for land and office, against ${w}'s pleading.`,
-    ['The money is from Alphecca. Be quiet about it.', 'We were people of consequence off-world.', 'We are descended from the lords of Alphecca.']);
-  if (c.flag === 'sold') return make('lost', `The loss of ${p.trade.thing}`, `${me} sold ${p.trade.thing} in a bad winter to keep ${w} alive.`,
-    [`We had ${p.trade.thing} once. It bought ${w}'s life.`, `We had ${p.trade.thing} once, and it was sold.`, `Somebody cheated us out of ${p.trade.thing}.`]);
-  return null;
+  const c = p.choice;
+  const key = c.flag === 'sold' ? 'sold' : c.flag === 'grief' ? 'grief' : c.did === 'Stayed.' && c.event.kind !== 'quiet' ? '' : c.did;
+  const t = THINGS[key];
+  if (!t) return null;
+  const fill = s => { const out = s.replace(/\{p\}/g, p.first).replace(/\{w\}/g, c.who.n).replace(/\{o\}/g, other).replace(/\{O\}/g, other + 's').replace(/\{T\}/g, p.trade.thing); return out[0].toUpperCase() + out.slice(1); };
+  const ways = {};
+  for (const k in t.ways) ways[k] = t.ways[k].map(fill);
+  return { type: t.type, name: fill(t.name), truth: fill(t.truth), first: fill(t.first), ways, fill, origin: p };
 }
+// How a story bends depends on who is telling it.
+function bend(teller, r) {
+  const v = a => teller.temper[a].v;
+  const pull = { true: v('d'), grand: v('m') + v('b') * .3, bitter: v('b') * .5 - v('d') * .6 + .3, hush: -v('b'), rite: v('k') * .5 - v('m') * .6 };
+  return Object.keys(pull).map(k => [k, pull[k] + r() * .9]).sort((a, b) => b[1] - a[1])[0][0];
+}
+const tell = h => h.d === 1 || h.way === 'true' ? h.L.first : h.L.ways[h.way][Math.min(h.d, 3) - 2];
+const TOLD = { true: 'kept it straight', grand: 'made it grander', bitter: 'told it with an edge', hush: 'said as little as possible', rite: 'passed on more habit than story' };
+
 // When it catches up with a descendant. end: this answer finishes it for their line.
 const way = (did, result, w, end) => ({ did, result, w, end });
+const catchUp = (ask, a, b) => ({ ask, a, b });
 const CATCHES = {
-  debt: { ask: L => `A ${L.other} comes to the door for what is owed.`,
-    a: way('Paid it in full.', 'It took years. After that nothing was owed to anyone.', {d:1,m:-.5}, true),
-    b: way('Disputed it.', 'The argument outlived everyone who started it.', {m:1,d:-.5}, false) },
-  secret: { ask: () => 'Old receipts turn up, showing who really took the money and who paid it back.',
-    a: way('Read them out to the family.', 'For the first time in years, the story was told right.', {d:1,b:.3}, true),
-    b: way('Burned them.', 'Now nobody could ever know.', {k:.5,b:-1}, false) },
-  informer: { ask: L => `A ${L.other} asks for it to be said aloud that this family did theirs harm.`,
-    a: way('Said it.', 'It was not forgiven, but it was finished.', {d:1,b:.5}, true),
-    b: way('Denied it.', 'The denial was taught to the children.', {k:1,d:-.5}, false) },
-  grudge: { ask: L => `A ${L.other} is in trouble that only this house can get them out of.`,
-    a: way('Helped them.', 'Nobody could quite remember afterwards why it had been difficult.', {d:.7,b:.5,k:-.3}, true),
-    b: way('Let them sink.', 'The quarrel was good for another lifetime.', {k:1,b:-.3}, false) },
-  pride: { ask: () => 'A good position is offered, to someone willing to say the family story was never so.',
-    a: way('Took it and let the story drop.', 'The children were not told.', {m:1,d:-.5}, true),
-    b: way('Would not disown it.', 'The position went to another.', {d:1,m:-.5,k:.3}, false) },
-  lost: { ask: L => `By chance, ${L.thing} is found for sale, for more than the house can afford.`,
-    a: way('Bought it back.', 'They went without for a long while, and nobody complained.', {k:1,b:.5}, true),
-    b: way('Walked past.', 'It was mentioned at table for years.', {m:.5,b:-1}, false) },
+  debt: [catchUp('A {o} comes to the door for what is owed.', way('Paid it in full.', 'It took years. After that nothing was owed to anyone.', {d:1,m:-.5}, true), way('Disputed it.', 'The argument outlived everyone who started it.', {m:1,d:-.5}, false)),
+    catchUp('A {o} offers to forget the debt in return for a marriage.', way('Agreed to the match.', 'The slate was wiped, and two people lived with the price.', {m:.5,k:-1}, true), way('Refused.', 'The debt stood, and grew.', {k:1}, false))],
+  rule: [catchUp('A friend is desperate, and the family rule says to refuse.', way('Broke the rule.', 'It was repaid, as it happens. The rule was not mentioned again.', {b:1,k:-.3}, true), way('Kept the rule.', 'The friendship did not survive.', {b:-1,k:.5}, false)),
+    catchUp('A child asks why the family does this, and will not take "we always have".', way('Admitted not knowing, and let it drop.', 'The child did as they pleased.', {d:.8,b:.3}, true), way('Insisted.', 'The child obeyed, and taught it on.', {k:.6,b:-.5}, false))],
+  secret: [catchUp('Old papers turn up that show what really happened.', way('Read them out to the family.', 'For the first time in years, the story was told right.', {d:1,b:.3}, true), way('Burned them.', 'Now nobody could ever know.', {k:.5,b:-1}, false)),
+    catchUp('A stranger who knows the whole story asks to be paid to forget it.', way('Told them to publish it.', 'They did. The neighbours were less interested than feared.', {b:1,d:.5}, true), way('Paid.', 'They came back every few years.', {b:-1,k:.3}, false))],
+  harm: [catchUp('A {o} asks for it to be said aloud what this family did.', way('Said it.', 'It was not forgiven, but it was finished.', {d:1,b:.5}, true), way('Denied it.', 'The denial was taught to the children.', {k:1,d:-.5}, false)),
+    catchUp('A descendant of the wronged applies for a post this house controls.', way('Gave it to them.', 'Neither side ever said why.', {d:.6,k:-.4}, true), way('Turned them down.', 'They knew why.', {m:.5,d:-.6}, false))],
+  grudge: [catchUp('A {o} is in trouble that only this house can get them out of.', way('Helped them.', 'Nobody could quite remember afterwards why it had been difficult.', {d:.7,b:.5,k:-.3}, true), way('Let them sink.', 'The quarrel was good for another lifetime.', {k:1,b:-.3}, false)),
+    catchUp('A child of the house wants to marry a {o}.', way('Gave a blessing.', 'The two families sat in one room.', {b:.8,m:-.2}, true), way('Forbade it.', 'The reasons given were mostly invented.', {k:.7,b:-.5}, false))],
+  pride: [catchUp('A good position is offered to someone willing to say the family story was never so.', way('Took it and let the story drop.', 'The children were not told.', {m:1,d:-.5}, true), way('Would not disown it.', 'The position went to another.', {d:1,m:-.5,k:.3}, false)),
+    catchUp('A scholar arrives with proof that it did not happen the way the family says.', way('Listened.', 'The truth was smaller, and in some ways better.', {d:1}, true), way('Showed them out.', 'The family version survived intact.', {k:.8,d:-.5}, false))],
+  lost: [catchUp('By chance, the thing the family lost is found for sale, for more than the house can afford.', way('Bought it back.', 'They went without for a long while, and nobody complained.', {k:1,b:.5}, true), way('Walked past.', 'It was mentioned at table for years.', {m:.5,b:-1}, false))],
+  vow: [catchUp('The best chance of a lifetime is on another world, and the old promise says to stay.', way('Went anyway.', 'The promise ended with that ship.', {m:1,b:.6}, true), way('Stayed.', 'The house held together, tightly.', {k:1,m:-.6}, false)),
+    catchUp('A relative nobody can bear claims a place under the roof, by the old promise.', way('Turned them out.', 'It turned out the house could be broken.', {m:.6,k:-1}, true), way('Took them in.', 'It was a long nine years.', {k:1,b:-.2}, false))],
+  rite: [catchUp('Money is short, and the old custom costs something to keep.', way('Let it lapse.', 'Only the oldest noticed.', {m:.7,k:-.5}, true), way('Kept it up.', 'The children learned to do it without asking why.', {k:.8,m:-.4}, false)),
+    catchUp('The new government frowns on old household customs.', way('Gave it up.', 'It was easier not to explain.', {b:-1,d:-.3}, true), way('Carried on with the shutters closed.', 'That made it matter more.', {b:.8,k:.4}, false))],
+  guilt: [catchUp('A child of the house faces much the same choice.', way('Told them to choose the other way.', 'They did, and something seemed to be paid off.', {b:.6,k:.5}, true), way('Told them to do what the family does.', 'So it went round again.', {b:-.7,d:-.2}, false)),
+    catchUp('A priest offers to lift the old weight, for a confession made in public.', way('Confessed.', 'It was lighter afterwards.', {d:1,b:.6}, true), way('Kept it in the house.', 'It stayed heavy.', {k:.7,b:-.6}, false))],
+  favour: [catchUp('The house is ruined, and the {O} have prospered.', way('Asked for nothing.', 'The account was closed by being left alone.', {m:-.8,d:.4}, true), way('Reminded them what they owed.', 'They paid, and expected to be asked again.', {m:1,k:.3}, false)),
+    catchUp('A {o} arrives offering to repay it all at once.', way('Accepted.', 'After that the two families were merely neighbours.', {m:.8}, true), way('Refused to be paid off.', 'The bond held another lifetime.', {d:.6,k:.6,m:-.6}, false))],
+  kin: [catchUp('A stranger lands, claiming to be one of the family from the Whassalian worlds.', way('Took them in.', 'They were nothing like the stories, and stayed.', {b:.8,k:.4}, true), way('Turned them away.', 'The stories were kept in better repair that way.', {b:-1}, false))],
 };
 
 // What a parent's choice does to a child's start in life.
@@ -353,7 +479,10 @@ function makeFamily(seed) {
       died: born + 6.5 + r() * 4, partner: null, events: [], choice: null, heirloom: null };
     p.he = sex === 'f' ? 'she' : 'he';
     p.temper = temper(p, r);
-    p.holds = parent ? parent.passes.map(h => ({ L: h.L, d: h.d + 1 })) : [];
+    p.holds = parent ? parent.passes.map(h => {
+      const d = h.d + 1;
+      return { L: h.L, d, way: h.way || (d > 1 ? bend(parent, r) : null), by: h.by || (d > 1 ? parent : null) };
+    }) : [];
     p.passes = [];
     people.push(p);
     if (parent) {
@@ -403,18 +532,18 @@ function makeFamily(seed) {
     const oldest = [...p.holds].sort((a, b) => b.d - a.d)[0];
     const phase = Math.min(p.born + 4.5 + r() * 2, p.died - .3);
     if (oldest && phase <= LAST && phase > p.born + 3 && r() < .65) {
-      const d = CATCHES[oldest.L.type];
+      const d = pick(CATCHES[oldest.L.type]);
       const now = { ...p.temper };
       const s = p.second;
       if (s && phase > s.phase) now[s.axis] = { v: Math.max(-1, Math.min(1, now[s.axis].v + s.delta)), why: 'changed by what came back' };
       const fit = o => Object.entries(o.w).reduce((sum, [axis, n]) => sum + n * now[axis].v, 0);
       const fa = fit(d.a) + (r() - .5) * .5, fb = fit(d.b) + (r() - .5) * .5;
       const o = fa >= fb ? d.a : d.b;
-      p.caught = { phase, L: oldest.L, ask: d.ask(oldest.L), did: o.did, result: o.result, end: o.end,
+      p.caught = { phase, L: oldest.L, ask: oldest.L.fill(d.ask), did: o.did, result: o.result, end: o.end,
         reasons: Object.entries(o.w).filter(([x, n]) => n * now[x].v > .1).map(([x]) => ({ axis: x, ...now[x] })).slice(0, 2) };
       if (o.end) keep = keep.filter(h => h !== oldest);
     }
-    const made = p.choice ? leaves(p, pick(HOUSES.filter(h => h !== house))) : null;
+    const made = p.choice && r() < .8 ? leaves(p, pick(HOUSES.filter(h => h !== house))) : null;
     if (made) p.made = made;
     // A house only has room for so much: the oldest and the newest survive.
     const all = made ? [...keep, { L: made, d: 0 }] : keep;
@@ -539,14 +668,18 @@ function card() {
   if (p.parent) h += `<p>${p.sex === 'f' ? 'Daughter' : 'Son'} of ${link(p.parent)}. ${p.legacy ? LEGACY[p.legacy] : ''}</p>`;
   else h += '<p>The first of the family anyone can name.</p>';
   if (p.heirloom) h += `<p>${cap(p.heirloom.thing)}${p.heirloom.from ? `, from ${link(p.heirloom.from)} (${p.heirloom.hands === 2 ? 'second' : p.heirloom.hands === 3 ? 'third' : p.heirloom.hands + 'th'} to hold it)` : ''}.</p>`;
-  const cited = new Set((c?.reasons || []).map(x => x.axis));
+  const cited = new Set([...(c?.reasons || []), ...(p.caught?.reasons || [])].map(x => x.axis));
   const marked = Object.entries(p.temper).filter(([axis, x]) => cited.has(axis) || Math.abs(x.v) > .35).sort((a, b) => Math.abs(b[1].v) - Math.abs(a[1].v));
   h += '<h3>What they were like</h3>' + (marked.length ? marked.map(([axis, x]) => `<p>${phrase(axis, x.v)} ${x.why ? `<span class="small">&middot; ${x.why}</span>` : ''}</p>`).join('') : '<p>Nothing anyone remarked on.</p>');
   if (p.holds.length) {
     h += '<h3>What was handed down</h3>';
-    p.holds.forEach(({ L, d }) => {
+    p.holds.forEach(h0 => {
+      const { L, d, by, way: how } = h0, mine = tell(h0);
       const nth = d === 1 ? 'Heard from a parent' : d === 2 ? 'Heard at second hand' : `Heard ${d} generations on`;
-      h += `<p>&ldquo;${L.told[Math.min(d, 3) - 1]}&rdquo;</p><p class="small">${nth}. What happened, in year ${year(L.origin.choice.phase)}: ${L.truth} (${link(L.origin)})</p>`;
+      const others = new Map();
+      holdersOf(L).forEach(q => q.holds.filter(x => x.L === L && x.d > 1 && tell(x) !== mine).forEach(x => { if (!others.has(tell(x))) others.set(tell(x), q); }));
+      h += `<p>&ldquo;${mine}&rdquo;</p><p class="small">${nth}.${by ? ` ${link(by)} ${TOLD[how]}.` : ''} What happened, in year ${year(L.origin.choice.phase)}: ${L.truth} (${link(L.origin)})</p>`;
+      if (others.size) h += '<p class="small">Elsewhere in the family: ' + [...others].slice(0, 3).map(([text, q]) => `&ldquo;${text}&rdquo; (${link(q)})`).join(' ') + '</p>';
     });
   }
   const moments = [];
@@ -569,7 +702,7 @@ function card() {
   const k = p.caught;
   if (k) {
     const why = k.reasons.length ? k.reasons.map(x => `${phrase(x.axis, x.v).toLowerCase()}${x.why ? ` (${x.why})` : ''}`).join('; and ') : 'it could as easily have gone the other way';
-    moments.push([k.phase, `<h3>Year ${year(k.phase)}, aged ${age(k.phase)} &middot; It catches up</h3><p>${k.ask}</p><p class="cost"><b>${k.did}</b><br>${k.result}</p><p><b>Why:</b> ${why}.</p><p class="small">${k.end ? 'It ends here, for this line.' : 'It passes on.'}</p>`]);
+    moments.push([k.phase, `<h3>Year ${year(k.phase)}, aged ${age(k.phase)} &middot; It catches up: ${k.L.name}</h3><p>${k.ask}</p><p class="cost"><b>${k.did}</b><br>${k.result}</p><p><b>Why:</b> ${why}.</p><p class="small">${k.end ? 'It ends here, for this line.' : 'It passes on.'}</p>`]);
   }
   h += moments.sort((x, y) => x[0] - y[0]).map(x => x[1]).join('');
   if (p.made) h += `<h3>Left behind</h3><p>${p.made.name}. ${reach(p.made) > 1 ? `Carried for ${reach(p.made) - 1} more generation${reach(p.made) > 2 ? 's' : ''}.` : 'Nobody took it up.'}</p>`;
