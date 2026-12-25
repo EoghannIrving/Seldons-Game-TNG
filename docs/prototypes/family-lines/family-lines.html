@@ -89,80 +89,140 @@ const TRADES = [
 const DILEMMAS = {
   restless: [{
     ask:(p,w) => `Agents of the resistance want ${p.first} to hide papers in the house where ${w} sleeps.`,
-    a:{ did:'Hid the papers.', kept:'the cause', lost:w=>`${w}'s trust, after the house was searched`, flag:'marked', bond:'estranged' },
-    b:{ did:'Turned them away.', kept:'a safe house', lost:()=>'old friends, who never spoke to the family again', flag:'collaborator' } },
+    a:{ did:'Hid the papers.', kept:'the cause', lost:w=>`${w}'s trust, after the house was searched`, w:{d:1,b:1}, flag:'marked', bond:'estranged' },
+    b:{ back:(p,w) => ({ ask: () => 'One of the friends who stopped speaking to the family now needs somewhere to hide.', a: opt2('Took them in.', 'It was a small thing, years late, and they knew it.', {d:1,b:.6}, ['b',.6], 'take the risk they once refused'), b: opt2('Turned them away again.', 'The house stayed safe. Nobody else ever asked.', {b:-1,d:-.3}, ['b',-.4], 'shut the door a second time') }), did:'Turned them away.', kept:'a safe house', lost:()=>'old friends, who never spoke to the family again', w:{d:-0.5,b:-1,k:0.5}, flag:'collaborator' } },
   {
     ask:(p,w) => `Aurora's office offers ${p.first} advancement for names. One of the names would be a friend of ${w}.`,
-    a:{ did:'Gave the names.', kept:p=>p.trade.want, lost:w=>`${w}, who would not stay under the same roof`, flag:'collaborator', bond:'estranged' },
-    b:{ did:'Said nothing.', kept:'a clear conscience', lost:p=>p.trade.want, flag:'passedOver' } }],
+    a:{ did:'Gave the names.', kept:p=>p.trade.want, lost:w=>`${w}, who would not stay under the same roof`, w:{m:1,d:-1}, flag:'collaborator', bond:'estranged' },
+    b:{ did:'Said nothing.', kept:'a clear conscience', lost:p=>p.trade.want, w:{d:1,m:-0.5}, flag:'passedOver' } }],
   freed: [{
     ask:(p,w) => `The new republic needs people in the capital. ${w} cannot travel.`,
-    a:{ did:'Went to the capital.', kept:'a part in making the new state', lost:w=>`the last years with ${w}`, flag:'office', bond:'estranged' },
-    b:{ did:'Stayed home.', kept:w=>`${w}'s company`, lost:()=>'the one chance to matter', flag:'obscure' } },
+    a:{ did:'Went to the capital.', kept:'a part in making the new state', lost:w=>`the last years with ${w}`, w:{m:1,k:-1}, flag:'office', bond:'estranged' },
+    b:{ back:(p,w) => ({ ask: () => `A child of the house wants to go to the capital, as ${p.first} never did.`, a: opt2('Urged them to go.', 'The letters were read aloud until they wore through.', {m:1,k:-.3}, ['m',.6], 'want for a child what they passed up'), b: opt2('Asked them to stay.', 'They stayed, and it was not mentioned again.', {k:1,m:-.5}, ['k',.4], 'hold a child close') }), did:'Stayed home.', kept:w=>`${w}'s company`, lost:()=>'the one chance to matter', w:{k:1,m:-1}, flag:'obscure' } },
   {
     ask:(p,w) => `With Aurora gone, neighbours want the collaborators put out. ${w} took Aurora's pay for years.`,
-    a:{ did:'Stood beside them.', kept:w=>`${w}`, lost:()=>'standing in the district', flag:'marked' },
-    b:{ did:'Stayed indoors.', kept:'the family name', lost:w=>`${w}, who left and did not write`, flag:'office', bond:'estranged' } }],
+    a:{ back:(p,w) => ({ ask: () => `${w} now holds some small office again, and offers to repay the favour by dismissing a rival of the family.`, a: opt2('Accepted.', 'Standing came back, and was not quite clean.', {m:1,d:-.8}, ['d',-.5], 'take a favour they should not have'), b: opt2('Refused.', `${w} did not offer anything again.`, {d:1,m:-.3}, ['d',.5], 'turn down what was owed') }), did:'Stood beside them.', kept:w=>`${w}`, lost:()=>'standing in the district', w:{k:1,b:1}, flag:'marked' },
+    b:{ did:'Stayed indoors.', kept:'the family name', lost:w=>`${w}, who left and did not write`, w:{b:-1,m:0.5,k:-0.5}, flag:'office', bond:'estranged' } }],
   conquest: [{
     ask:(p,w) => `There is land and office for anyone who will go and govern Alphecca. ${w} begs ${p.first} not to.`,
-    a:{ did:'Went to Alphecca.', kept:'fortune', lost:w=>`${w}, who would not say goodbye`, flag:'alphecca', bond:'estranged' },
-    b:{ did:'Stayed.', kept:w=>`${w}`, lost:()=>'the fortune others came home with', flag:'obscure' } }],
+    a:{ did:'Went to Alphecca.', kept:'fortune', lost:w=>`${w}, who would not say goodbye`, w:{m:1,b:0.5,k:-1}, flag:'alphecca', bond:'estranged' },
+    b:{ back:(p,w) => ({ ask: () => `Neighbours who went to Alphecca are home, ruined, and ask ${p.first} for help.`, a: opt2('Helped them.', 'Not a word was said about who had been right.', {d:.6,k:.3}, ['d',.4], 'help those who had laughed'), b: opt2('Refused them.', `It was the only time anyone saw ${p.first} enjoy it.`, {m:.8,d:-.4}, ['d',-.4], 'turn ruined neighbours away') }), did:'Stayed.', kept:w=>`${w}`, lost:()=>'the fortune others came home with', w:{k:1,b:-0.5}, flag:'obscure' } }],
   lost: [{
     ask:(p,w) => `Alphecca is lost and the last ships are leaving. There is one place, and ${w} is still out there with someone dear to them.`,
-    a:{ did:'Gave up the place so the other could come.', kept:'both of them together', lost:()=>'the way home, for years', flag:'exile' },
-    b:{ did:'Took them by the arm and boarded.', kept:w=>`${w}'s life`, lost:w=>`${w}'s forgiveness for the one left behind`, flag:'obscure', bond:'estranged' } }],
+    a:{ did:'Gave up the place so the other could come.', kept:'both of them together', lost:()=>'the way home, for years', w:{b:1,d:1}, flag:'exile' },
+    b:{ did:'Took them by the arm and boarded.', kept:w=>`${w}'s life`, lost:w=>`${w}'s forgiveness for the one left behind`, w:{k:1,b:-1}, flag:'obscure', bond:'estranged' } }],
   hunger: [{
     ask:(p,w) => `There is not enough to feed everyone and keep the ${p.trade.id === 'farmer' ? 'seed grain' : 'trade'}. ${w} is ill.`,
-    a:{ did:p=>`Sold ${p.trade.thing} for food and medicine.`, kept:w=>`${w}, through the winter`, lost:p=>p.trade.thing, flag:'sold' },
-    b:{ did:p=>`Held on to ${p.trade.thing}.`, kept:'a living for the children', lost:w=>`${w}, before spring`, flag:'grief', kills:true } }],
+    a:{ did:p=>`Sold ${p.trade.thing} for food and medicine.`, kept:w=>`${w}, through the winter`, lost:p=>p.trade.thing, w:{k:1,m:-0.5}, flag:'sold' },
+    b:{ did:p=>`Held on to ${p.trade.thing}.`, kept:'a living for the children', lost:w=>`${w}, before spring`, w:{m:1,k:-0.5}, flag:'grief', kills:true } }],
   purge: [{
     ask:(p,w) => `The new men are dismissing everyone who served the old government. A ship will take ${p.first} out, but not ${w}.`,
-    a:{ did:'Stayed and answered for the work.', kept:'the true record of what was done', lost:p=>`the post, and the children's place in school`, flag:'disgraced' },
-    b:{ did:'Left on the ship.', kept:'liberty', lost:w=>`${w}, and was never seen on Gaia again`, flag:'exile', bond:'estranged', leaves:true } },
+    a:{ did:'Stayed and answered for the work.', kept:'the true record of what was done', lost:p=>`the post, and the children's place in school`, w:{d:1,b:1,k:-0.5}, flag:'disgraced' },
+    b:{ did:'Left on the ship.', kept:'liberty', lost:w=>`${w}, and was never seen on Gaia again`, w:{b:-0.5,d:-1}, flag:'exile', bond:'estranged', leaves:true } },
   {
     ask:(p,w) => `An auditor asks ${p.first} who altered the figures. It was ${w}, to keep a village fed.`,
-    a:{ did:'Told the truth.', kept:'the post and the house', lost:w=>`${w}, taken away for it`, flag:'office', bond:'estranged' },
-    b:{ did:'Took the blame.', kept:w=>`${w}, at home`, lost:()=>'post, house and good name', flag:'disgraced' } }],
+    a:{ did:'Told the truth.', kept:'the post and the house', lost:w=>`${w}, taken away for it`, w:{d:1,k:-1}, flag:'office', bond:'estranged' },
+    b:{ did:'Took the blame.', kept:w=>`${w}, at home`, lost:()=>'post, house and good name', w:{k:1,b:0.5,d:-0.5}, flag:'disgraced' } }],
   ally: [{
     ask:(p,w) => `The Whassalian ships are going home for good. ${w} married into them.`,
-    a:{ did:'Said goodbye and stayed.', kept:'a home on Gaia', lost:w=>`${w}, for ever`, flag:'obscure', bond:'estranged' },
-    b:{ did:'Went with them.', kept:w=>`${w}`, lost:()=>'Gaia, and whoever stayed there', flag:'exile', leaves:true } }],
+    a:{ did:'Said goodbye and stayed.', kept:'a home on Gaia', lost:w=>`${w}, for ever`, w:{b:-0.5,k:-1}, flag:'obscure', bond:'estranged' },
+    b:{ did:'Went with them.', kept:w=>`${w}`, lost:()=>'Gaia, and whoever stayed there', w:{k:1,b:1}, flag:'exile', leaves:true } }],
   thaw: [{
     ask:(p,w) => `The dismissed may apply to be restored, if they sign that their dismissal was just. ${w} says never sign.`,
-    a:{ did:'Signed.', kept:'work, and schooling for the children', lost:w=>`${w}'s respect`, flag:'office', bond:'estranged' },
-    b:{ did:'Would not sign.', kept:w=>`${w}'s respect`, lost:()=>'the children\'s way back', flag:'disgraced' } }],
+    a:{ did:'Signed.', kept:'work, and schooling for the children', lost:w=>`${w}'s respect`, w:{m:1,d:-1}, flag:'office', bond:'estranged' },
+    b:{ did:'Would not sign.', kept:w=>`${w}'s respect`, lost:()=>'the children\'s way back', w:{d:1,m:-0.5}, flag:'disgraced' } }],
   leaving: [{
     ask:(p,w) => `The district is emptying. ${w} will not move.`,
-    a:{ did:'Moved away to where there was work.', kept:'the children fed', lost:w=>`${w}, who died in a street with no neighbours`, flag:'moved', bond:'estranged' },
-    b:{ did:p=>`Stayed with ${p.trade.thing} and an emptying town.`, kept:w=>`${w}`, lost:()=>'the children, who left one by one', flag:'obscure' } }],
+    a:{ did:'Moved away to where there was work.', kept:'the children fed', lost:w=>`${w}, who died in a street with no neighbours`, w:{b:1,m:0.5}, flag:'moved', bond:'estranged' },
+    b:{ back:(p,w) => ({ ask: () => 'One of the children who left sends passage money.', a: opt2('Used it.', 'Leaving was easier than it had looked for years.', {k:.8,b:.5}, ['b',.5], 'leave at last'), b: opt2('Sent it back.', 'No more was sent.', {k:-.5,b:-.8}, ['b',-.4], 'refuse to be moved') }), did:p=>`Stayed with ${p.trade.thing} and an emptying town.`, kept:w=>`${w}`, lost:()=>'the children, who left one by one', w:{b:-1,k:0.3}, flag:'obscure' } }],
   newruler: [{
     ask:(p,w) => `A new leader takes office and wants a pledge from every household. ${w} refuses to give it.`,
-    a:{ did:'Pledged for the whole house.', kept:'the family\'s place', lost:w=>`${w}'s good opinion`, flag:'office', bond:'estranged' },
-    b:{ did:'Left the pledge unsigned.', kept:w=>`faith with ${w}`, lost:'any hope of advancement', flag:'passedOver' } }],
+    a:{ did:'Pledged for the whole house.', kept:'the family\'s place', lost:w=>`${w}'s good opinion`, w:{d:-1,m:0.5,b:-0.5}, flag:'office', bond:'estranged' },
+    b:{ did:'Left the pledge unsigned.', kept:w=>`faith with ${w}`, lost:'any hope of advancement', w:{d:1,b:1}, flag:'passedOver' } }],
   quiet: [{
     ask:(p,w) => `${w} has grown too frail to live alone, just as ${p.first} is offered ${p.trade.want}.`,
-    a:{ did:'Took the offer.', kept:p=>p.trade.want, lost:w=>`${w}'s last year`, flag:'office', bond:'estranged' },
-    b:{ did:'Stayed to nurse them.', kept:w=>`${w}`, lost:p=>p.trade.want, flag:'passedOver' } },
+    a:{ did:'Took the offer.', kept:p=>p.trade.want, lost:w=>`${w}'s last year`, w:{m:1,k:-1}, flag:'office', bond:'estranged' },
+    b:{ did:'Stayed to nurse them.', kept:w=>`${w}`, lost:p=>p.trade.want, w:{k:1,m:-0.5}, flag:'passedOver' } },
   {
     ask:(p,w) => `${w} is deep in debt and asks for everything ${p.first} has put by for the children.`,
-    a:{ did:'Handed it over.', kept:w=>`${w} out of the debtors' yard`, lost:'the children\'s start in life', flag:'obscure' },
-    b:{ did:'Refused.', kept:'the children\'s start in life', lost:w=>`${w}, who never asked for anything again`, flag:'office', bond:'estranged' } },
+    a:{ back:(p,w) => ({ ask: () => `${w} is back, in debt again.`, a: opt2('Paid again.', 'There was nothing left to leave anyone.', {k:1,m:-.4}, ['k',.5], 'give everything a second time'), b: opt2('Refused this time.', `${w} said nothing, and went.`, {k:-.8,m:.6}, ['k',-.6], 'finally say no to family') }), did:'Handed it over.', kept:w=>`${w} out of the debtors' yard`, lost:'the children\'s start in life', w:{k:1,m:-0.5}, flag:'obscure' },
+    b:{ did:'Refused.', kept:'the children\'s start in life', lost:w=>`${w}, who never asked for anything again`, w:{m:1,k:-1}, flag:'office', bond:'estranged' } },
   {
     ask:(p,w) => `${w} has been taking money from the neighbours, and they have begun to notice.`,
-    a:{ did:'Paid it back in silence.', kept:w=>`${w}'s good name`, lost:'years of savings', flag:'obscure' },
-    b:{ did:'Told the neighbours the truth.', kept:'honest standing', lost:w=>`${w}, who left the district`, flag:'office', bond:'estranged' } },
+    a:{ back:(p,w) => ({ ask: () => `${w} has begun taking money again.`, a: opt2('Covered for them again.', 'The secret became the largest thing in the house.', {k:1,d:-.8}, ['d',-.5], 'go on covering for family'), b: opt2('Stopped covering.', `${w} left the district before the month was out.`, {d:1,k:-.6}, ['d',.6], 'give up one of their own at last') }), did:'Paid it back in silence.', kept:w=>`${w}'s good name`, lost:'years of savings', w:{k:1,d:-1}, flag:'obscure' },
+    b:{ did:'Told the neighbours the truth.', kept:'honest standing', lost:w=>`${w}, who left the district`, w:{d:1,k:-0.7}, flag:'office', bond:'estranged' } },
   {
     ask:(p,w) => `${w} means to ship out to the far worlds and asks for ${p.first}'s blessing.`,
-    a:{ did:'Gave it.', kept:w=>`${w}'s love`, lost:w=>`the sight of ${w}, who did not come back`, flag:'obscure' },
-    b:{ did:'Forbade it.', kept:w=>`${w} at home`, lost:w=>`${w}'s affection, though they stayed`, flag:'obscure', bond:'estranged' } },
+    a:{ back:(p,w) => ({ ask: () => `A message arrives from the far worlds: ${w} is alive, and asks the family to come.`, a: opt2('Went.', `It was a hard passage, and ${p.first} did not regret it.`, {b:1,k:.5}, ['b',.6], 'cross the stars late in life'), b: opt2('Stayed, and wrote back.', 'The letters took a year each way.', {b:-1}, ['b',-.4], 'answer from a distance') }), did:'Gave it.', kept:w=>`${w}'s love`, lost:w=>`the sight of ${w}, who did not come back`, w:{b:1}, flag:'obscure' },
+    b:{ did:'Forbade it.', kept:w=>`${w} at home`, lost:w=>`${w}'s affection, though they stayed`, w:{b:-1,k:0.3}, flag:'obscure', bond:'estranged' } },
   {
     ask:(p,w) => `A year's work away would clear what the family owes. ${w} is expecting a child and asks ${p.first} not to go.`,
-    a:{ did:'Went.', kept:'a house free of debt', lost:'the child\'s first years', flag:'office' },
-    b:{ did:'Stayed.', kept:w=>`${w}'s trust`, lost:'the house, a few years later', flag:'moved' } },
+    a:{ back:(p,w) => ({ ask: () => `The child born while ${p.first} was away is grown, and offered the same kind of work.`, a: opt2('Told them to take it.', 'They went, and wrote seldom.', {m:1,b:.3}, ['m',.4], 'send a child down the same road'), b: opt2('Told them what they had missed.', 'The child stayed. It was not clear who was grateful.', {k:1,m:-.3}, ['k',.6], 'regret the years away') }), did:'Went.', kept:'a house free of debt', lost:'the child\'s first years', w:{b:0.5,m:1}, flag:'office' },
+    b:{ did:'Stayed.', kept:w=>`${w}'s trust`, lost:'the house, a few years later', w:{k:1,b:-0.5}, flag:'moved' } },
   {
     ask:(p,w) => `${w} wants to marry into a family that once cheated this one.`,
-    a:{ did:'Stood up at the wedding.', kept:w=>`${w}`, lost:'the rest of the family, who stayed away', flag:'marked' },
-    b:{ did:'Would not attend.', kept:'peace with the elders', lost:w=>`${w}, who did not forgive it`, flag:'obscure', bond:'estranged' } }],
+    a:{ back:(p,w) => ({ ask: () => `The family ${w} married into has cheated again, and ${w} asks for backing against them.`, a: opt2(`Backed ${w}.`, 'It split the district for a generation.', {k:1,b:.5}, ['k',.5], 'go to war for family'), b: opt2(`Told ${w} to keep the peace.`, `${w} kept it, and did not ask for anything more.`, {b:-.8,k:-.4}, ['b',-.4], 'counsel silence') }), did:'Stood up at the wedding.', kept:w=>`${w}`, lost:'the rest of the family, who stayed away', w:{k:1,b:0.5}, flag:'marked' },
+    b:{ did:'Would not attend.', kept:'peace with the elders', lost:w=>`${w}, who did not forgive it`, w:{k:-1,b:-0.3}, flag:'obscure', bond:'estranged' } }],
+};
+
+// Years later the first choice comes back. Each answer can change the person.
+// shift: [axis, amount]. seen: what a child remembers of it.
+const opt2 = (did, result, w, shift, seen) => ({ did, result, w, shift, seen });
+const RETURNS = {
+  estranged: [
+    { ask:(p,w) => `Word comes that ${w} is failing, and has asked for ${p.first} by name.`,
+      a: opt2('Went.', 'They had one evening, and used most of it on small things.', {k:1}, ['k',.7], 'go back to make peace'),
+      b: opt2('Sent money and stayed away.', 'The money was returned after the funeral.', {k:-1,m:.3}, ['k',-.4], 'refuse to go back') },
+    { ask:(p,w) => `A child of ${w}'s arrives at the door with nowhere to sleep.`,
+      a: opt2('Took the child in.', 'The house was crowded and the old quarrel was not spoken of.', {k:1,m:-.3}, ['k',.6], 'take in a stranger of their own blood'),
+      b: opt2('Gave a meal and shut the door.', 'Neighbours remembered it longer than the family did.', {m:.5,k:-.7}, ['k',-.4], 'shut the door on kin') } ],
+  marked: [
+    { ask:() => 'The same officials, older now, offer to strike the family from the watch list for one signature.',
+      a: opt2('Signed.', 'The watchers left. Some friends did too.', {k:.6,d:-1}, ['d',-.6], 'sign to be left alone'),
+      b: opt2('Refused again.', 'The door was searched twice more.', {d:1,b:.5}, ['d',.5], 'refuse twice') } ],
+  collaborator: [
+    { ask:() => 'A family harmed by what was once signed comes asking, openly, for an answer.',
+      a: opt2('Admitted it and paid what could be paid.', 'It cost the house. One of them shook hands.', {d:1}, ['d',.8], 'own up to an old wrong'),
+      b: opt2('Denied it.', 'The denial had to be repeated for the rest of a life.', {d:-1,m:.4}, ['d',-.5], 'deny what everyone knew') } ],
+  passedOver: [
+    { ask:() => 'The thing once given up is offered again, late, and on worse terms.',
+      a: opt2('Took it this time.', 'It was smaller than it had looked from outside.', {m:1,b:.4}, ['m',-.5], 'get the thing late and find it small'),
+      b: opt2('Let it go to someone younger.', 'The younger one did well, and did not know.', {m:-1,k:.3}, ['m',-.4], 'let it go without complaint') } ],
+  office: [
+    { ask:() => 'The position that was won now requires putting a neighbour off their land.',
+      a: opt2('Signed the order.', 'Advancement followed. So did silence in the street.', {m:1,d:-.7}, ['d',-.5], 'put a neighbour off their land'),
+      b: opt2('Gave the position up.', 'There was less to eat and easier sleep.', {d:1,m:-.5}, ['m',-.7], 'give up a good post rather than do harm') },
+    { ask:() => 'A junior at work has made the same choice once faced, and asks what to do.',
+      a: opt2('Told them to take the chance.', 'They took it, and it was not mentioned again.', {m:1}, ['m',.4], 'urge another to get ahead'),
+      b: opt2('Told them what it had cost.', 'It was the only time the whole story was told.', {d:.7,k:.5}, ['k',.4], 'admit what getting ahead had cost') } ],
+  obscure: [
+    { ask:() => 'In middle age, a last chance comes to leave the district and do something that will be noticed.',
+      a: opt2('Left to try.', 'It half succeeded, which was more than anyone expected.', {m:1,b:.8}, ['b',.6], 'start again when it was late to'),
+      b: opt2('Stayed as before.', 'Nothing happened, year after year, and there was some good in that.', {b:-1,k:.4}, ['b',-.4], 'choose the quiet life twice') } ],
+  alphecca: [
+    { ask:() => 'With Alphecca lost, those who took office there are asked to hand back what they brought home.',
+      a: opt2('Handed it back.', 'The house was sold.', {d:1}, ['d',.6], 'return what was taken'),
+      b: opt2('Hid it.', 'The children were told never to mention it.', {d:-1,k:.5}, ['d',-.6], 'hide what was taken') } ],
+  exile: [
+    { ask:() => 'Passage home becomes possible, but the life built away would have to be left.',
+      a: opt2('Went home.', 'Few recognised the face.', {k:.5,b:.5}, ['k',.5], 'cross the stars to get home'),
+      b: opt2('Stayed away.', 'Home became a story told at table.', {b:-1,m:.3}, ['b',-.4], 'let home go') } ],
+  sold: [
+    { ask:p => `What was sold in the bad winter, ${p.trade.thing}, turns up for sale again.`,
+      a: opt2('Bought it back with the savings.', 'It hung by the door after that.', {k:1,m:-.3}, ['k',.4], 'spend everything to recover what was theirs'),
+      b: opt2('Left it where it was.', 'The savings went to the children.', {m:.7,b:-.3}, ['m',.3], 'walk past what had been lost') } ],
+  grief: [
+    { ask:() => 'Another hard winter comes, and another hard sum: the household or the livelihood.',
+      a: opt2('Chose the household this time.', 'The trade did not recover. Everyone lived.', {k:1}, ['k',.8], 'not make the same choice twice'),
+      b: opt2('Kept the livelihood again.', 'They came through, and spoke less.', {m:1,d:.3}, ['m',.4], 'harden') } ],
+  disgraced: [
+    { ask:() => 'A chance comes to clear the family name, if someone else is named instead.',
+      a: opt2('Named someone.', 'The children were admitted to school. The named man was not seen again.', {k:1,d:-1}, ['d',-.7], 'buy back a good name with another\'s'),
+      b: opt2('Lived with the disgrace.', 'The name stayed bad for another generation.', {d:1}, ['d',.6], 'keep their disgrace and their honesty') } ],
+  moved: [
+    { ask:() => 'People from the old district, now destitute, ask to lodge in the new house.',
+      a: opt2('Made room.', 'The old way of speaking came back for a while.', {k:.6,d:.6}, ['k',.5], 'make room for old neighbours'),
+      b: opt2('Sent them on.', 'The accent was never heard in the house again.', {m:.6,k:-.5}, ['k',-.4], 'turn old neighbours away') } ],
 };
 
 // What a parent's choice does to a child's start in life.
@@ -179,6 +239,48 @@ const LEGACY = {
   disgraced:'No school would take the child of a dismissed officer.',
   moved:'Grew up among strangers, with an accent that gave them away.',
 };
+
+// ---- temperament: what a person is like, and where it came from ----
+const AXES = {
+  k: { hi:'Puts family first', lo:'Goes their own way' },
+  d: { hi:'Holds to what is right', lo:'Bends when bending pays' },
+  b: { hi:'Will take a risk', lo:'Careful' },
+  m: { hi:'Wants more than they were born to', lo:'Content with what there is' },
+};
+// How the parent's choice pushes the child: [axis, amount, why]
+const SHAPED = {
+  marked:['b',-.7,'grew up in a watched house'],
+  collaborator:['d',.7,'meant to be nothing like a parent who gave way'],
+  passedOver:['m',.7,'grew up hearing what might have been'],
+  office:['m',.4,'grew up used to having a little more'],
+  obscure:['m',.5,'wanted more than a quiet house'],
+  alphecca:['b',.6,'raised on a parent\'s talk of Alphecca'],
+  exile:['k',.8,'grew up with a parent\'s chair empty'],
+  sold:['m',.6,'saw the family lose what might have set them up'],
+  grief:['k',.6,'grew up in a grieving house'],
+  disgraced:['d',-.7,'saw what honesty cost the family'],
+  moved:['b',-.5,'grew up among strangers'],
+};
+function temper(p, r) {
+  const t = {};
+  for (const axis in AXES) {
+    const own = (r() - .5) * 1.6, fromParent = p.parent ? p.parent.temper[axis].v * .5 : 0;
+    const parts = [{ v: own, why: '' }];
+    const later = p.parent && p.parent.second;
+    if (later && later.axis === axis) parts.push({ v: later.delta, why: `saw their ${p.parent.sex === 'f' ? 'mother' : 'father'} ${later.seen}` });
+    if (p.parent) parts.push({ v: fromParent, why: `takes after their ${p.parent.sex === 'f' ? 'mother' : 'father'}` });
+    const s = p.legacy && SHAPED[p.legacy];
+    if (s && s[0] === axis) parts.push({ v: s[1], why: s[2] });
+    const hungry = world.find(w => w.kind === 'hunger'), freed = world.find(w => w.kind === 'freed');
+    if (axis === 'b' && hungry && hungry.phase >= p.born && hungry.phase <= p.born + 2) parts.push({ v: -.6, why: 'remembers being hungry as a child' });
+    if (axis === 'd' && freed && p.born < freed.phase - 1 && p.born > freed.phase - 9) parts.push({ v: .4, why: 'grew up hearing talk of freedom' });
+    const v = Math.max(-1, Math.min(1, parts.reduce((a, x) => a + x.v, 0)));
+    const main = parts.filter(x => x.why && x.v * v > 0).sort((a, b) => Math.abs(b.v) - Math.abs(a.v))[0];
+    t[axis] = { v, why: main ? main.why : '' };
+  }
+  return t;
+}
+const phrase = (axis, v) => v > 0 ? AXES[axis].hi : AXES[axis].lo;
 
 const val = (v, p, w) => typeof v === 'function' ? v(/^p\b/.test(String(v)) ? p : w) : v;
 
@@ -199,6 +301,7 @@ function makeFamily(seed) {
     const p = { id: people.length, first: name(sex), house, sex, born, parent, children: [], lettered, legacy, trade,
       died: born + 6.5 + r() * 4, partner: null, events: [], choice: null, heirloom: null };
     p.he = sex === 'f' ? 'she' : 'he';
+    p.temper = temper(p, r);
     people.push(p);
     if (parent) {
       parent.children.push(p);
@@ -226,12 +329,43 @@ function makeFamily(seed) {
     if (p.parent && p.parent.died > ev.phase && !p.parent.left) kin.push({ n: p.parent.first, rel: p.parent.sex === 'f' ? 'mother' : 'father' });
     else kin.push({ n: name(partnerSex), rel: p.sex === 'f' ? 'brother' : 'sister' });
     const who = pick(kin), w = who.n;
-    const opt = r() < .5 ? d.a : d.b, other = opt === d.a ? d.b : d.a;
+    // The option that suits them better wins, with a little chance on top.
+    const fit = o => Object.entries(o.w).reduce((s, [axis, n]) => s + n * p.temper[axis].v, 0);
+    const fa = fit(d.a) + (r() - .5) * .3, fb = fit(d.b) + (r() - .5) * .3;
+    const opt = fa >= fb ? d.a : d.b, other = opt === d.a ? d.b : d.a;
+    const reasons = Object.entries(opt.w).filter(([axis, n]) => n * p.temper[axis].v > .1)
+      .sort((x, y) => y[1] * p.temper[y[0]].v - x[1] * p.temper[x[0]].v).slice(0, 2)
+      .map(([axis]) => ({ axis, ...p.temper[axis] }));
+    const close = Math.abs(fa - fb) < .4;
     p.choice = { phase: ev.phase, event: ev, ask: d.ask(p, w), who, did: val(opt.did, p, w), kept: val(opt.kept, p, w),
-      lost: val(opt.lost, p, w), other: val(other.did, p, w), flag: opt.flag, bond: opt.bond };
+      lost: val(opt.lost, p, w), other: val(other.did, p, w), flag: opt.flag, bond: opt.bond, back: opt.back, reasons, close };
     if (opt.flag === 'sold' && p.heirloom) p.heirloom.sold = true;
     if (opt.leaves) p.left = ev.phase;
     p.died = Math.max(p.died, ev.phase + 1);
+    comeBack(p, w);
+  }
+  function comeBack(p, w) {
+    const c = p.choice;
+    const phase = Math.min(c.phase + 2.5 + r() * 2.5, p.died - .3);
+    if (phase > LAST || phase < c.phase + 1.5) return;
+    const list = c.back ? [c.back(p, w)] : RETURNS[c.bond === 'estranged' ? 'estranged' : c.flag];
+    if (!list) return;
+    const fresh = list.filter(x => !usedDilemmas.has(x));
+    const d = pick(fresh.length ? fresh : list);
+    usedDilemmas.add(d);
+    const fit = o => Object.entries(o.w).reduce((s, [axis, n]) => s + n * p.temper[axis].v, 0);
+    const fa = fit(d.a) + (r() - .5) * .4, fb = fit(d.b) + (r() - .5) * .4;
+    const o = fa >= fb ? d.a : d.b;
+    const [axis, delta] = o.shift;
+    const before = p.temper[axis].v, after = Math.max(-1, Math.min(1, before + delta));
+    let change = '';
+    if (Math.abs(after) > .25 && (Math.sign(after) !== Math.sign(before) || Math.abs(before) <= .35)) change = 'became';
+    else if (Math.abs(after) > Math.abs(before) + .15) change = 'more';
+    else if (Math.abs(after) < Math.abs(before) - .15) change = 'less';
+    p.second = { phase, ask: d.ask(p, w), did: o.did, result: o.result, seen: o.seen, axis, delta, change,
+      trait: phrase(axis, change === 'less' ? before : after),
+      reasons: Object.entries(o.w).filter(([x, n]) => n * p.temper[x].v > .1).map(([x]) => ({ axis: x, ...p.temper[x] })).slice(0, 2),
+      close: Math.abs(fa - fb) < .4 };
   }
   let generation = [person(null, FIRST - 3 + r())];
   while (generation.length) {
@@ -292,6 +426,7 @@ function draw() {
     const g = el('g', { class: 'life' + (p.id === selected ? ' on' : kin.has(p.id) ? ' kin' : '') });
     g.append(el('rect', { x: x(p.born), y, width: Math.max(6, x(end) - x(p.born)), height: 16, rx: 4 }));
     if (p.choice) g.append(el('circle', { cx: x(p.choice.phase), cy: y + 8, r: 5, fill: '#fff', stroke: '#000' }));
+    if (p.second) g.append(el('circle', { cx: x(p.second.phase), cy: y + 8, r: 4, fill: 'none', stroke: '#fff', 'stroke-width': 2 }));
     g.append(el('text', { x: x(end) + 6, y: y + 12 }, p.first));
     g.addEventListener('click', () => show(p.id));
     svg.append(g);
@@ -311,10 +446,21 @@ function card() {
   if (p.parent) h += `<p>${p.sex === 'f' ? 'Daughter' : 'Son'} of ${link(p.parent)}. ${p.legacy ? LEGACY[p.legacy] : ''}</p>`;
   else h += '<p>The first of the family anyone can name.</p>';
   if (p.heirloom) h += `<p>${cap(p.heirloom.thing)}${p.heirloom.from ? `, from ${link(p.heirloom.from)} (${p.heirloom.hands === 2 ? 'second' : p.heirloom.hands === 3 ? 'third' : p.heirloom.hands + 'th'} to hold it)` : ''}.</p>`;
+  const cited = new Set((c?.reasons || []).map(x => x.axis));
+  const marked = Object.entries(p.temper).filter(([axis, x]) => cited.has(axis) || Math.abs(x.v) > .35).sort((a, b) => Math.abs(b[1].v) - Math.abs(a[1].v));
+  h += '<h3>What they were like</h3>' + (marked.length ? marked.map(([axis, x]) => `<p>${phrase(axis, x.v)} ${x.why ? `<span class="small">&middot; ${x.why}</span>` : ''}</p>`).join('') : '<p>Nothing anyone remarked on.</p>');
   if (c) {
     const s = snapAt(c.phase);
+    const explain = list => list.length ? list.map(x => `${phrase(x.axis, x.v).toLowerCase()}${x.why ? ` (${x.why})` : ''}`).join('; and ') : 'it could as easily have gone the other way';
+    const because = explain(c.reasons);
+    const why = `<p><b>Why:</b> ${because}.${c.close ? ' It was a near thing.' : ''}</p>`;
     h += `<h3>Year ${year(c.phase)}, aged ${age(c.phase)} &middot; ${c.event.label}</h3><p>${c.ask}</p><p class="small">${c.who.n} is ${p.first}'s ${c.who.rel}.</p>`;
-    h += `<p class="cost"><b>${c.did}</b><br>Kept: ${c.kept}.<br>Lost: ${c.lost}.</p><p class="small">Might have: ${c.other.charAt(0).toLowerCase() + c.other.slice(1)}</p>`;
+    h += `<p class="cost"><b>${c.did}</b><br>Kept: ${c.kept}.<br>Lost: ${c.lost}.</p>${why}<p class="small">Might have: ${c.other.charAt(0).toLowerCase() + c.other.slice(1)}</p>`;
+    const s2 = p.second;
+    if (s2) {
+      const note = s2.change === 'became' ? `After this: ${s2.trait.toLowerCase()}.` : s2.change === 'more' ? `After this, even more so: ${s2.trait.toLowerCase()}.` : s2.change === 'less' ? `After this, less sure: ${s2.trait.toLowerCase()} no longer came as easily.` : '';
+      h += `<h3>Year ${year(s2.phase)}, aged ${age(s2.phase)} &middot; It comes back</h3><p>${s2.ask}</p><p class="cost"><b>${s2.did}</b><br>${s2.result}</p><p><b>Why:</b> ${explain(s2.reasons)}.${s2.close ? ' It was a near thing.' : ''}</p>${note ? `<p class="small">${note}</p>` : ''}`;
+    }
     h += `<h3>Gaia that year</h3><p class="small">Ruled by ${s.ruler}. ${s.pop.toFixed(1)} billion people. Learning ${Math.round(s.tech)} of 100.${s.loyalty <= -1 ? ' Open disloyalty.' : ''}</p>`;
   } else h += '<h3>Their life</h3><p>Too young for anything to have been asked of them yet.</p>';
   h += '<h3>After</h3><p>' + (p.children.length ? p.children.map(link).join(', ') : 'No children recorded.') + '</p>';

@@ -14,8 +14,8 @@ what was asked of them, what they kept and lost, and their children.
 - **Years:** shown at 7 per phase.
 
 ## Known gaps
-- Choices are random and do not follow from the person.
-- Each life has one choice, with little effect beyond the children's start.
+- Temperament decides choices (family, principle, risk, ambition), from a few fixed rules; only the later choice can change it.
+- Each life has at most two choices; only the children feel them.
 - Family troubles recur across the four families, and many have little to do with the world.
 
 This is throwaway code to judge the idea, not a starting point for the game's implementation.
