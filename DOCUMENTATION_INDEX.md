@@ -1,6 +1,6 @@
 # Documentation Index - Seldon's Game TNG
 
-**Last Updated:** 2026-07-18
+**Last Updated:** 2026-12-25
 
 This index helps you navigate the documentation for Seldon's Game TNG. It is navigation only; active planning lives in `ROADMAP.md`, and implemented behavior lives in `PRODUCTION_NOTES.md`.
 
@@ -47,8 +47,8 @@ This index helps you navigate the documentation for Seldon's Game TNG. It is nav
 **Audience:** Developers, contributors
 **Contents:**
 - Planning source-of-truth rules
-- Current strategic direction: archivist/psychohistorian game loop
-- Active priorities: Rise-Fall Balance Harness, Rise-Fall Tuning Pass, Investigation Gameplay v2, dynasty coherence
+- Current strategic direction: exploring the galaxy, psychohistory and family lines
+- Active priorities: Rise-Fall Balance Harness, Rise-Fall Tuning Pass, Exploration With Families, dynasty coherence
 - Planned: Phase 11 Advanced Relationships
 - Future phases: Audio (12), Visual Polish (13), Multiviewer (14), 3D View (15), Deep Narrative Encyclopedia (16), Content Variety & Naming (17)
 - Experimental concepts (ideation only)
@@ -61,6 +61,10 @@ This index helps you navigate the documentation for Seldon's Game TNG. It is nav
 ---
 
 ## 📦 Implementation Details (In Codebase)
+
+### docs/prototypes/family-lines/
+**Purpose:** Clickable prototype of family lines living through one world's history
+**Status:** Prototype only; not part of the game
 
 ### Design Documents Archive/ARCHIVE_SCALABILITY_ASSESSMENT.md
 **Purpose:** Archive scalability risk assessment and migration proposal

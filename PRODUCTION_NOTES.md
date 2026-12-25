@@ -13,7 +13,7 @@ This document tracks the technical evolution, design decisions, and implementati
 
 **Active planning source:** `ROADMAP.md`
 
-**Next work:** Test whether the Gardener gameplay loop is viable (see `ROADMAP.md`). This document should record those only after implementation.
+**Next work:** Exploration with families (see `ROADMAP.md`). A prototype is in `docs/prototypes/family-lines/`; none of it is in the game yet. This document should record those only after implementation.
 
 ### Updates
 Update (2026-12-24), version 0.10.0:
