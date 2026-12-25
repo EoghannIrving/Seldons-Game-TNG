@@ -22,6 +22,8 @@
   .life:hover rect { fill:#5d6b8c; }
   .life.on rect { fill:var(--gold); }
   .life.kin rect { fill:#8a7444; }
+  .life.thread rect { fill:#3d8a8f; }
+  .life.faded { opacity:.35; }
   #card { flex:0 1 380px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; position:sticky; top:12px; }
   #card h2 { margin:0; font-size:18px; }
   #card h3 { margin:16px 0 4px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
@@ -36,6 +38,7 @@
   <h1>Gaia</h1>
   <p>One world, one family, about two hundred years. Click a life. The world's events come from the simulation; the people are made by rules.</p>
   <div class="families" id="families"></div>
+  <div class="families" id="threads"></div>
 </header>
 <main>
   <div id="chartwrap"><svg id="chart"></svg></div>
@@ -225,6 +228,54 @@ const RETURNS = {
       b: opt2('Sent them on.', 'The accent was never heard in the house again.', {m:.6,k:-.5}, ['k',-.4], 'turn old neighbours away') } ],
 };
 
+// ---- what lasts: some choices leave something that passes down the line ----
+// told[0] is what the children hear, told[1] the grandchildren, told[2] everyone after.
+function leaves(p, other) {
+  const c = p.choice, me = p.first, w = c.who.n, O = other + 's';
+  const make = (type, name, truth, told) => ({ type, name, truth, told, other, origin: p, thing: p.trade.thing });
+  if (c.did === 'Handed it over.') return make('debt', `The debt to the ${O}`, `${me} gave everything to clear ${w}'s debts, and borrowed the rest from the ${O}.`,
+    [`We owe the ${O}, because of ${w}.`, `We owe the ${O}. Someone borrowed from them.`, `We have always owed the ${O}. Nobody says why.`]);
+  if (c.did === 'Paid it back in silence.') return make('secret', 'The theft', `${w} took the money. ${me} paid it back and never said.`,
+    [`There was some trouble about ${w}. Do not ask.`, 'Somebody in this family was a thief.', `${me} was a thief.`]);
+  if (c.did === 'Gave the names.') return make('informer', `The names given to Aurora`, `${me} gave Aurora's office a name from the ${other} family.`,
+    [`${me} did what had to be done.`, 'We got on well with the old government.', `The ${O} tell lies about us.`]);
+  if (c.did === 'Would not attend.' || c.did === 'Stood up at the wedding.') return make('grudge', `The quarrel with the ${O}`, `${w} married a ${other}, whose family had once cheated this one, and it split the house.`,
+    [`We do not speak of the wedding, or much to the ${O}.`, `The ${O} took one of ours.`, `Never trust a ${other}.`]);
+  if (c.did === 'Turned them away.') return make('grudge', `The ${O}' closed door`, `${me} turned away friends from the ${other} family who were in danger.`,
+    [`The ${O} stopped calling.`, `The ${O} turned on us.`, `Never trust a ${other}.`]);
+  if (c.did === 'Hid the papers.') return make('pride', 'The hidden papers', `${me} hid papers for the resistance, and the house was searched.`,
+    [`${me} hid the papers.`, `${me} fought Aurora.`, `${me} freed Gaia.`]);
+  if (c.did === 'Stayed and answered for the work.') return make('pride', 'The true figures', `${me} stayed and lost the post instead of disowning the true record.`,
+    [`${me} would not lie about the figures.`, `${me} was a great official who was wronged.`, 'Our family used to govern Gaia.']);
+  if (c.flag === 'alphecca') return make('pride', 'The Alphecca money', `${me} went to govern Alphecca for land and office, against ${w}'s pleading.`,
+    ['The money is from Alphecca. Be quiet about it.', 'We were people of consequence off-world.', 'We are descended from the lords of Alphecca.']);
+  if (c.flag === 'sold') return make('lost', `The loss of ${p.trade.thing}`, `${me} sold ${p.trade.thing} in a bad winter to keep ${w} alive.`,
+    [`We had ${p.trade.thing} once. It bought ${w}'s life.`, `We had ${p.trade.thing} once, and it was sold.`, `Somebody cheated us out of ${p.trade.thing}.`]);
+  return null;
+}
+// When it catches up with a descendant. end: this answer finishes it for their line.
+const way = (did, result, w, end) => ({ did, result, w, end });
+const CATCHES = {
+  debt: { ask: L => `A ${L.other} comes to the door for what is owed.`,
+    a: way('Paid it in full.', 'It took years. After that nothing was owed to anyone.', {d:1,m:-.5}, true),
+    b: way('Disputed it.', 'The argument outlived everyone who started it.', {m:1,d:-.5}, false) },
+  secret: { ask: () => 'Old receipts turn up, showing who really took the money and who paid it back.',
+    a: way('Read them out to the family.', 'For the first time in years, the story was told right.', {d:1,b:.3}, true),
+    b: way('Burned them.', 'Now nobody could ever know.', {k:.5,b:-1}, false) },
+  informer: { ask: L => `A ${L.other} asks for it to be said aloud that this family did theirs harm.`,
+    a: way('Said it.', 'It was not forgiven, but it was finished.', {d:1,b:.5}, true),
+    b: way('Denied it.', 'The denial was taught to the children.', {k:1,d:-.5}, false) },
+  grudge: { ask: L => `A ${L.other} is in trouble that only this house can get them out of.`,
+    a: way('Helped them.', 'Nobody could quite remember afterwards why it had been difficult.', {d:.7,b:.5,k:-.3}, true),
+    b: way('Let them sink.', 'The quarrel was good for another lifetime.', {k:1,b:-.3}, false) },
+  pride: { ask: () => 'A good position is offered, to someone willing to say the family story was never so.',
+    a: way('Took it and let the story drop.', 'The children were not told.', {m:1,d:-.5}, true),
+    b: way('Would not disown it.', 'The position went to another.', {d:1,m:-.5,k:.3}, false) },
+  lost: { ask: L => `By chance, ${L.thing} is found for sale, for more than the house can afford.`,
+    a: way('Bought it back.', 'They went without for a long while, and nobody complained.', {k:1,b:.5}, true),
+    b: way('Walked past.', 'It was mentioned at table for years.', {m:.5,b:-1}, false) },
+};
+
 // What a parent's choice does to a child's start in life.
 const LEGACY = {
   marked:'The family house was watched all through childhood.',
@@ -302,6 +353,8 @@ function makeFamily(seed) {
       died: born + 6.5 + r() * 4, partner: null, events: [], choice: null, heirloom: null };
     p.he = sex === 'f' ? 'she' : 'he';
     p.temper = temper(p, r);
+    p.holds = parent ? parent.passes.map(h => ({ L: h.L, d: h.d + 1 })) : [];
+    p.passes = [];
     people.push(p);
     if (parent) {
       parent.children.push(p);
@@ -344,6 +397,29 @@ function makeFamily(seed) {
     p.died = Math.max(p.died, ev.phase + 1);
     comeBack(p, w);
   }
+  function carry(p) {
+    let keep = p.holds;
+    // The oldest thing they carry may catch up with them, once, in middle life.
+    const oldest = [...p.holds].sort((a, b) => b.d - a.d)[0];
+    const phase = Math.min(p.born + 4.5 + r() * 2, p.died - .3);
+    if (oldest && phase <= LAST && phase > p.born + 3 && r() < .65) {
+      const d = CATCHES[oldest.L.type];
+      const now = { ...p.temper };
+      const s = p.second;
+      if (s && phase > s.phase) now[s.axis] = { v: Math.max(-1, Math.min(1, now[s.axis].v + s.delta)), why: 'changed by what came back' };
+      const fit = o => Object.entries(o.w).reduce((sum, [axis, n]) => sum + n * now[axis].v, 0);
+      const fa = fit(d.a) + (r() - .5) * .5, fb = fit(d.b) + (r() - .5) * .5;
+      const o = fa >= fb ? d.a : d.b;
+      p.caught = { phase, L: oldest.L, ask: d.ask(oldest.L), did: o.did, result: o.result, end: o.end,
+        reasons: Object.entries(o.w).filter(([x, n]) => n * now[x].v > .1).map(([x]) => ({ axis: x, ...now[x] })).slice(0, 2) };
+      if (o.end) keep = keep.filter(h => h !== oldest);
+    }
+    const made = p.choice ? leaves(p, pick(HOUSES.filter(h => h !== house))) : null;
+    if (made) p.made = made;
+    // A house only has room for so much: the oldest and the newest survive.
+    const all = made ? [...keep, { L: made, d: 0 }] : keep;
+    p.passes = all.length > 3 ? [all[0], ...all.slice(-2)] : all;
+  }
   function comeBack(p, w) {
     const c = p.choice;
     const phase = Math.min(c.phase + 2.5 + r() * 2.5, p.died - .3);
@@ -372,6 +448,7 @@ function makeFamily(seed) {
     const next = [];
     for (const p of generation) {
       live(p);
+      carry(p);
       const n = people.length > 11 ? 1 : (r() < .45 ? 2 : 1);
       for (let i = 0; i < n; i++) {
         const born = p.born + 3.2 + i * .7 + r() * .8;
@@ -386,7 +463,22 @@ function makeFamily(seed) {
 // ---- drawing ----
 const el = (tag, attrs = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
 const SEEDS = [11, 4, 29, 73];
-let people, selected;
+let people, selected, thread = null;
+const holdersOf = L => people.filter(p => p.holds.some(h => h.L === L));
+const reach = L => Math.max(0, ...people.flatMap(p => p.holds.filter(h => h.L === L).map(h => h.d))) + 1;
+function threads() {
+  const box = document.getElementById('threads');
+  box.textContent = '';
+  const all = [...new Set(people.map(p => p.made).filter(Boolean))].filter(L => reach(L) >= 3).sort((a, b) => reach(b) - reach(a));
+  if (all.length) box.append('What lasted: ');
+  all.forEach(L => {
+    const b = document.createElement('button');
+    b.textContent = `${L.name} · ${reach(L)} generations`;
+    b.classList.toggle('on', thread === L);
+    b.addEventListener('click', () => { thread = thread === L ? null : L; selected = L.origin.id; threads(); draw(); card(); });
+    box.append(b);
+  });
+}
 
 function order(p, out = []) { out.push(p); p.children.forEach(c => order(c, out)); return out; }
 
@@ -422,11 +514,12 @@ function draw() {
   rows.forEach(p => {
     const y = rowY.get(p.id);
     if (p.parent) svg.append(el('path', { d: `M${x(p.born)} ${rowY.get(p.parent.id) + 8} V${y + 8}`, stroke: '#5a6682', fill: 'none' }));
-    const end = Math.min(p.left ?? p.died, t1);
-    const g = el('g', { class: 'life' + (p.id === selected ? ' on' : kin.has(p.id) ? ' kin' : '') });
+    const end = Math.min(Math.max(p.left ?? p.died, (p.second?.phase ?? 0) + .2, (p.caught?.phase ?? 0) + .2), t1);
+    const g = el('g', { class: 'life' + (p.id === selected ? ' on' : thread ? (p === thread.origin || holdersOf(thread).includes(p) ? ' thread' : ' faded') : kin.has(p.id) ? ' kin' : '') });
     g.append(el('rect', { x: x(p.born), y, width: Math.max(6, x(end) - x(p.born)), height: 16, rx: 4 }));
     if (p.choice) g.append(el('circle', { cx: x(p.choice.phase), cy: y + 8, r: 5, fill: '#fff', stroke: '#000' }));
     if (p.second) g.append(el('circle', { cx: x(p.second.phase), cy: y + 8, r: 4, fill: 'none', stroke: '#fff', 'stroke-width': 2 }));
+    if (p.caught) g.append(el('path', { d: `M${x(p.caught.phase)} ${y + 2}l6 6l-6 6l-6 -6z`, fill: p.caught.end ? '#7fd1a8' : '#e07a7a', stroke: '#000' }));
     g.append(el('text', { x: x(end) + 6, y: y + 12 }, p.first));
     g.addEventListener('click', () => show(p.id));
     svg.append(g);
@@ -449,20 +542,37 @@ function card() {
   const cited = new Set((c?.reasons || []).map(x => x.axis));
   const marked = Object.entries(p.temper).filter(([axis, x]) => cited.has(axis) || Math.abs(x.v) > .35).sort((a, b) => Math.abs(b[1].v) - Math.abs(a[1].v));
   h += '<h3>What they were like</h3>' + (marked.length ? marked.map(([axis, x]) => `<p>${phrase(axis, x.v)} ${x.why ? `<span class="small">&middot; ${x.why}</span>` : ''}</p>`).join('') : '<p>Nothing anyone remarked on.</p>');
+  if (p.holds.length) {
+    h += '<h3>What was handed down</h3>';
+    p.holds.forEach(({ L, d }) => {
+      const nth = d === 1 ? 'Heard from a parent' : d === 2 ? 'Heard at second hand' : `Heard ${d} generations on`;
+      h += `<p>&ldquo;${L.told[Math.min(d, 3) - 1]}&rdquo;</p><p class="small">${nth}. What happened, in year ${year(L.origin.choice.phase)}: ${L.truth} (${link(L.origin)})</p>`;
+    });
+  }
+  const moments = [];
   if (c) {
+    const mark = h.length;
     const s = snapAt(c.phase);
     const explain = list => list.length ? list.map(x => `${phrase(x.axis, x.v).toLowerCase()}${x.why ? ` (${x.why})` : ''}`).join('; and ') : 'it could as easily have gone the other way';
     const because = explain(c.reasons);
     const why = `<p><b>Why:</b> ${because}.${c.close ? ' It was a near thing.' : ''}</p>`;
     h += `<h3>Year ${year(c.phase)}, aged ${age(c.phase)} &middot; ${c.event.label}</h3><p>${c.ask}</p><p class="small">${c.who.n} is ${p.first}'s ${c.who.rel}.</p>`;
     h += `<p class="cost"><b>${c.did}</b><br>Kept: ${c.kept}.<br>Lost: ${c.lost}.</p>${why}<p class="small">Might have: ${c.other.charAt(0).toLowerCase() + c.other.slice(1)}</p>`;
+    moments.push([c.phase, h.slice(mark)]); h = h.slice(0, mark);
     const s2 = p.second;
     if (s2) {
       const note = s2.change === 'became' ? `After this: ${s2.trait.toLowerCase()}.` : s2.change === 'more' ? `After this, even more so: ${s2.trait.toLowerCase()}.` : s2.change === 'less' ? `After this, less sure: ${s2.trait.toLowerCase()} no longer came as easily.` : '';
-      h += `<h3>Year ${year(s2.phase)}, aged ${age(s2.phase)} &middot; It comes back</h3><p>${s2.ask}</p><p class="cost"><b>${s2.did}</b><br>${s2.result}</p><p><b>Why:</b> ${explain(s2.reasons)}.${s2.close ? ' It was a near thing.' : ''}</p>${note ? `<p class="small">${note}</p>` : ''}`;
+      moments.push([s2.phase, `<h3>Year ${year(s2.phase)}, aged ${age(s2.phase)} &middot; It comes back</h3><p>${s2.ask}</p><p class="cost"><b>${s2.did}</b><br>${s2.result}</p><p><b>Why:</b> ${explain(s2.reasons)}.${s2.close ? ' It was a near thing.' : ''}</p>${note ? `<p class="small">${note}</p>` : ''}`]);
     }
-    h += `<h3>Gaia that year</h3><p class="small">Ruled by ${s.ruler}. ${s.pop.toFixed(1)} billion people. Learning ${Math.round(s.tech)} of 100.${s.loyalty <= -1 ? ' Open disloyalty.' : ''}</p>`;
+    moments[0][1] += `<h3>Gaia that year</h3><p class="small">Ruled by ${s.ruler}. ${s.pop.toFixed(1)} billion people. Learning ${Math.round(s.tech)} of 100.${s.loyalty <= -1 ? ' Open disloyalty.' : ''}</p>`;
   } else h += '<h3>Their life</h3><p>Too young for anything to have been asked of them yet.</p>';
+  const k = p.caught;
+  if (k) {
+    const why = k.reasons.length ? k.reasons.map(x => `${phrase(x.axis, x.v).toLowerCase()}${x.why ? ` (${x.why})` : ''}`).join('; and ') : 'it could as easily have gone the other way';
+    moments.push([k.phase, `<h3>Year ${year(k.phase)}, aged ${age(k.phase)} &middot; It catches up</h3><p>${k.ask}</p><p class="cost"><b>${k.did}</b><br>${k.result}</p><p><b>Why:</b> ${why}.</p><p class="small">${k.end ? 'It ends here, for this line.' : 'It passes on.'}</p>`]);
+  }
+  h += moments.sort((x, y) => x[0] - y[0]).map(x => x[1]).join('');
+  if (p.made) h += `<h3>Left behind</h3><p>${p.made.name}. ${reach(p.made) > 1 ? `Carried for ${reach(p.made) - 1} more generation${reach(p.made) > 2 ? 's' : ''}.` : 'Nobody took it up.'}</p>`;
   h += '<h3>After</h3><p>' + (p.children.length ? p.children.map(link).join(', ') : 'No children recorded.') + '</p>';
   const box = document.getElementById('card');
   box.innerHTML = h;
@@ -474,7 +584,7 @@ const bar = document.getElementById('families');
 SEEDS.forEach((seed, i) => {
   const b = document.createElement('button');
   b.textContent = 'Family ' + (i + 1);
-  b.addEventListener('click', () => { [...bar.children].forEach(x => x.classList.toggle('on', x === b)); people = makeFamily(seed); b.textContent = 'House ' + people[0].house; show(0); });
+  b.addEventListener('click', () => { [...bar.children].forEach(x => x.classList.toggle('on', x === b)); people = makeFamily(seed); b.textContent = 'House ' + people[0].house; thread = null; threads(); show(0); });
   bar.append(b);
 });
 SEEDS.forEach((seed, i) => bar.children[i].textContent = 'House ' + makeFamily(seed)[0].house + ' (' + (i + 1) + ')');
