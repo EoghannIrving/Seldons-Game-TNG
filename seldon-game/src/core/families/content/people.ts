@@ -1,6 +1,6 @@
 /** Names, trades, what a childhood does to someone, and the words for temperament. */
 
-import type { Axis, Flag, Telling, Trade } from '../types';
+import type { Axis, CharacterKind, Flag, Telling, Trade } from '../types';
 
 export const GIRLS: string[] = [
   'Dessa',
@@ -152,7 +152,7 @@ export const LEGACY: Record<Flag, string> = {
   offworld: 'Born to money from another world, and to talk of going back.',
   exile: 'Grew up with a parent\'s chair empty.',
   sold: 'Grew up without the one thing that might have set them up.',
-  grief: 'Grew up in a house that did not speak of that winter.',
+  grief: 'Grew up in a house that did not speak of one year.',
   disgraced: 'No school would take the child of a dismissed officer.',
   moved: 'Grew up among strangers, with an accent that gave them away.',
 };
@@ -185,4 +185,36 @@ export const TOLD: Record<Telling, string> = {
   bitter: 'told it with an edge',
   hush: 'said as little as possible',
   rite: 'passed on more habit than story',
+};
+
+export interface Upbringing {
+  push: [Axis, number, string]; // how growing up there leans a person, and why
+  trades?: string[]; // ids of the work that is commoner there
+}
+
+export const WORLD_UPBRINGING: Record<CharacterKind, Upbringing> = {
+  monarchy: { push: ['ambition', -0.3, 'was raised to know their place under a king'] },
+  republic: { push: ['principle', 0.3, 'grew up where every household had a say'] },
+  theocracy: { push: ['boldness', -0.3, 'grew up under the eye of the temple'] },
+  'military-junta': { push: ['boldness', -0.35, 'grew up with soldiers in the street'] },
+  oligarchy: { push: ['ambition', 0.35, 'grew up watching what money could do'] },
+  autocracy: { push: ['principle', -0.3, 'grew up where it was safer to agree'] },
+  imperialist: { push: ['ambition', 0.3, 'was raised on talk of new worlds'], trades: ['pilot'] },
+  republican: { push: ['principle', 0.25, 'was taught to speak up'] },
+  adaptable: { push: ['boldness', 0.25, 'grew up where things were always changing'] },
+  traditionalist: { push: ['family', 0.35, 'was raised in the old ways'] },
+  mercantile: { push: ['ambition', 0.25, 'grew up among traders'], trades: ['clerk', 'pilot'] },
+  agrarian: { push: ['family', 0.25, 'grew up where the whole house worked one field'], trades: ['farmer', 'miller'] },
+  industrial: { push: ['ambition', -0.2, 'grew up by the works'], trades: ['mason'] },
+  'post-scarcity': { push: ['ambition', -0.3, 'never wanted for anything'], trades: ['teacher'] },
+  cosmopolitan: { push: ['family', -0.3, 'grew up among all sorts of people'], trades: ['pilot'] },
+  xenophobic: { push: ['family', 0.35, 'was taught to trust only their own'] },
+  scholarly: { push: ['principle', 0.25, 'was taught to check a thing before believing it'], trades: ['teacher', 'doctor'] },
+  militaristic: { push: ['boldness', 0.3, 'was raised to stand their ground'] },
+  spiritualist: { push: ['principle', 0.25, 'was raised to believe they would answer for it'] },
+  materialist: { push: ['principle', -0.25, 'was taught that a thing is worth what it fetches'], trades: ['clerk'] },
+  ambitious: { push: ['ambition', 0.35, 'grew up where everyone meant to rise'] },
+  cautious: { push: ['boldness', -0.35, 'was told to look twice'] },
+  volatile: { push: ['boldness', 0.35, 'grew up where tempers ran high'] },
+  stoic: { push: ['family', -0.2, 'was taught to keep their troubles to themselves'] },
 };

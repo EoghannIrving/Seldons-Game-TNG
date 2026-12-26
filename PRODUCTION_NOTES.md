@@ -16,6 +16,13 @@ This document tracks the technical evolution, design decisions, and implementati
 **Next work:** Exploration with families (see `ROADMAP.md` and `docs/FAMILIES_PLAN.md`). The world chronicle and the family engine are built; nothing shows families in the game yet. This document should record those only after implementation.
 
 ### Updates
+Update (2026-12-25), worlds differ (families stage 3):
+- The chronicle now records each world's traits, which change during a game through cultural spread.
+- A world's government and traits, as they stood when a person came of age, lean their temperament and make some work commoner.
+- Each of the 6 governments and 18 traits has its own dilemmas, asked only where the world has it at the time. They are weighted above the general conditions.
+- 76 dilemmas in all, up from 31. New content is in `content/governments.ts`, `content/traits.ts` and `content/lasting-world.ts`.
+- Checked by `tests/families-smoke.ts`: the same history lived under two different characters gives different questions, temperament and work.
+
 Update (2026-12-25), family engine (families stage 2):
 - `src/core/families/`: `familiesOf(state, starId)` works out three houses for a world from the galaxy seed and the world's chronicle. Nothing is saved or written back, and no screen uses it yet.
 - Each house is lived forward one moment at a time, with a separate random stream for each person and moment, so advancing or rewinding the game leaves earlier lives as they were.

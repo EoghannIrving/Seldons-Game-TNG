@@ -1,6 +1,7 @@
 /** Choices forced by something the world did. */
 
 import type { Dilemma, WorldEventKind } from '../types';
+import { answer, back, dilemma, then } from './write';
 
 export const DILEMMAS: Record<WorldEventKind | 'quiet', Dilemma[]> = {
   restless: [
@@ -600,5 +601,43 @@ export const DILEMMAS: Record<WorldEventKind | 'quiet', Dilemma[]> = {
         lasting: 'would-not-attend',
       },
     },
+    dilemma('quiet-letter', "A letter for {kin} comes while they are away. It is from someone they swore they had finished with.",
+      answer('Burned it.', 'the house as it is', 'the right to look {kin} straight in the eye', { family: 0.8, principle: -0.8 }, 'obscure',
+        back('{kin} says they waited years for a letter that never came.',
+          then('Told them.', '{kin} did not speak until spring.', { principle: 1, boldness: 0.5 }, 'principle', 0.6, 'confess to a burned letter'),
+          then('Said people forget.', '{kin} agreed that they do.', { principle: -0.8, boldness: -0.5 }, 'principle', -0.3, 'keep a secret across a table'), true)),
+      answer('Gave it to {kin}.', 'their own honesty', '{kin}, within the month', { principle: 1 }, 'passedOver',
+        back('{kin} is at the door again, alone and with one bag.',
+          then('Let them in.', 'Neither mentioned the letter.', { family: 1 }, 'family', 0.6, 'take someone back'),
+          then('Kept the chain on.', 'They talked through the gap for an hour, and that was all.', { family: -0.8, principle: 0.3 }, 'family', -0.4, 'keep the chain on'), true),
+        { kinLeaves: true })),
+    dilemma('quiet-found', "{name} finds a purse in the road, and knows whose it is by the stitching. It would pay for everything this year.",
+      answer('Took it back.', 'their own opinion of themselves', 'the year\'s rent', { principle: 1, ambition: -0.5 }, 'passedOver',
+        back('The owner of the purse is now ruined, and asks for a loan.',
+          then('Lent what they had.', 'It was not much, and it was not repaid.', { principle: 0.8, family: -0.3 }, 'principle', 0.4, 'lend what would not come back'),
+          then('Said one good turn was enough.', 'The owner agreed, stiffly.', { family: 0.8 }, 'family', 0.3, 'look after their own first'))),
+      answer('Kept it.', 'a year without worry', 'the pleasure of passing that door', { family: 0.5, principle: -1 }, 'office',
+        back('A child of the house comes home with someone else\'s coat.',
+          then('Marched them back with it.', 'And stood on the step a long time after.', { principle: 1 }, 'principle', 0.6, 'return a thing for a child who saw'),
+          then('Said it was a good coat.', 'It was worn for years.', { principle: -0.8 }, 'principle', -0.3, 'keep what is found')))),
+    dilemma('quiet-tutor', "{kin} has a voice, people say. Lessons would cost what was put by for {name}'s own start.",
+      answer('Paid for the lessons.', '{kin}\'s chance', 'their own', { family: 1, ambition: -0.8 }, 'obscure',
+        back('{kin} has made a name, and does not often write.',
+          then('Went to hear them sing.', 'They sat at the back, and left before the end.', { family: 0.8, boldness: 0.5 }, 'family', 0.3, 'go to listen and not be seen'),
+          then('Said they had no ear.', 'It was thought a strange thing to say.', { family: -0.8 }, 'family', -0.4, 'turn away from what they paid for'), true)),
+      answer('Said the money was spoken for.', 'their own start', 'the sound of {kin} singing about the house', { ambition: 1, family: -0.8 }, 'office',
+        back('{kin} sings at the neighbours\' wedding, and it is very fine.',
+          then('Offered to pay now.', '{kin} said it was late, and took it.', { family: 1 }, 'family', 0.5, 'try to give back a chance'),
+          then('Clapped with the rest.', 'Nobody looked their way.', { boldness: -0.5, ambition: 0.5 }, 'family', -0.3, 'clap along'), true),
+        { estranged: true })),
+    dilemma('quiet-witness', "{name} saw who started the fire. It was the son of the only family that lends to this one.",
+      answer('Told what they saw.', 'the truth of it', 'the lender', { principle: 1, boldness: 0.8 }, 'marked',
+        back('The son comes back years later, a changed man, and asks to make amends.',
+          then('Let him.', 'He mended the roof, and then the wall.', { principle: 0.5, boldness: 0.3 }, 'principle', 0.3, 'let an old enemy mend a roof'),
+          then('Sent him off.', 'He left the money on the gatepost.', { family: 0.8, boldness: -0.5 }, 'family', 0.3, 'refuse amends'))),
+      answer('Had seen only smoke.', 'the loan when it was needed', 'the good name of the man who was blamed', { family: 0.8, principle: -1 }, 'collaborator',
+        back('The man who was blamed is dying, and still says he did not do it.',
+          then('Went and told him they knew.', 'He thanked them, which was worse.', { principle: 1, boldness: 0.5 }, 'principle', 0.8, 'tell a dying man the truth'),
+          then('Stayed at home.', 'It was a cold week.', { boldness: -1 }, 'boldness', -0.4, 'stay home while it could still be said')))),
   ],
 };

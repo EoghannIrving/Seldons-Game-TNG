@@ -2,26 +2,27 @@
 
 import type { SeededRandom } from '../../utils/seed-random';
 import { AXES, SHAPED } from './content/people';
-import type { Axis, Flag, Reason, Sex, Telling, Temperament, Trait, Weights } from './types';
+import type { Axis, Flag, Leaning, Reason, Sex, Telling, Temperament, Weights } from './types';
 
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 const AXIS_NAMES = Object.keys(AXES) as Axis[];
 
-export interface Upbringing {
+export interface Childhood {
   parent?: { sex: Sex; temper: Temperament; changed?: { axis: Axis; delta: number; seen: string } };
   legacy: Flag | null;
   hungryChild: boolean;
   heardOfFreedom: boolean;
+  world: Array<[Axis, number, string]>; // what growing up there pushes a person toward
 }
 
-/** A person's own chance, half their parent, and what their childhood did to them. */
-export function formTemperament(upbringing: Upbringing, random: SeededRandom): Temperament {
-  const { parent, legacy, hungryChild, heardOfFreedom } = upbringing;
+/** A person's own chance, half their parent, their childhood and the world they grew up on. */
+export function formTemperament(childhood: Childhood, random: SeededRandom): Temperament {
+  const { parent, legacy, hungryChild, heardOfFreedom, world } = childhood;
   const who = parent?.sex === 'f' ? 'mother' : 'father';
   const temper = {} as Temperament;
 
   for (const axis of AXIS_NAMES) {
-    const parts: Trait[] = [{ value: (random.random() - 0.5) * 1.6, why: '' }];
+    const parts: Leaning[] = [{ value: (random.random() - 0.5) * 1.6, why: '' }];
     if (parent?.changed?.axis === axis) {
       parts.push({ value: parent.changed.delta, why: `saw their ${who} ${parent.changed.seen}` });
     }
@@ -30,6 +31,8 @@ export function formTemperament(upbringing: Upbringing, random: SeededRandom): T
     if (shaped && shaped[0] === axis) parts.push({ value: shaped[1], why: shaped[2] });
     if (axis === 'boldness' && hungryChild) parts.push({ value: -0.6, why: 'remembers being hungry as a child' });
     if (axis === 'principle' && heardOfFreedom) parts.push({ value: 0.4, why: 'grew up hearing talk of freedom' });
+
+    for (const [pushed, amount, why] of world) if (pushed === axis) parts.push({ value: amount, why });
 
     const value = clamp(parts.reduce((sum, part) => sum + part.value, 0));
     const main = parts

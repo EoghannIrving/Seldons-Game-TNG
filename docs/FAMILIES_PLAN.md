@@ -1,6 +1,6 @@
 # Plan: Families in the Game
 
-**Status:** Stages 1 and 2 done. Stage 3 is next.
+**Status:** Stages 1 to 3 done. Stage 4 is next.
 **Prototype:** [prototypes/family-lines](./prototypes/family-lines/README.md)
 
 ## Goal
@@ -19,7 +19,7 @@ A **Families** tab in the Encyclopedia for the selected world, also reachable fr
 | A world's state over time (ruler, dark age, learning, damage, loyalty, population, subjects) | Kept by the chronicle since stage 1 (`src/core/chronicle.ts`). |
 | A world's events | `star.history`, cut to the last 200, trade events included (`galaxy.ts`). The chronicle now keeps the ones families need. |
 | Family engine and written content | `src/core/families/`, since stage 2. Nothing shows it yet. |
-| A world's character | `Trait` and `GovernmentType` exist and the prototype ignores them. |
+| A world's character | `Trait` and `GovernmentType`, recorded by the chronicle and used since stage 3. |
 | Personal names | `src/data/personal-names.ts`. |
 | Place to show it | The Encyclopedia is ordinary web page elements with tabs; the world view is drawn on canvas. |
 
@@ -27,7 +27,7 @@ A **Families** tab in the Encyclopedia for the selected world, also reachable fr
 
 ### 1. World chronicle (new, the real groundwork)
 Each world records a line only when something changes: ruler, dark age, a band of learning, damage,
-loyalty or population, subjects, and the events families react to. It is saved with the game and is
+loyalty or population, subjects, government, traits, and the events families react to. It is saved with the game and is
 not trimmed with `star.history`.
 
 ### 2. Family engine (`src/core/families/`)
@@ -58,13 +58,15 @@ Each ends with a passing build and tests, and updated documents.
 | 4 | Families tab | You can open any world and follow a thread |
 | 5 | "Why did this happen?": link a life's event to the forces behind it | Scoped after stage 4 |
 
-## What stage 2 showed
-Measured on a 120-star game at phase 1,500:
+## What stages 2 and 3 showed
+Measured on a 120-star game at phase 1,500, over 30 worlds:
 - Working out one world's three houses took at most about half a second. Worth another look in stage 4.
-- **The same questions come round often.** A world's last 250 years show about 50 choices, and in the
-  typical world only about a quarter of them are different questions. There are 19 dilemmas for
-  events and 12 for living conditions, and a world that changes little draws on about ten of them.
-  Stage 3 should add to the writing as well as change who is asked what.
+- **Worlds now differ.** A government or a trait leans temperament, makes some work commoner and
+  brings its own questions. These make up a little over half of all choices.
+- **Questions still repeat, less often.** A world's last 250 years show about 50 choices. In the
+  typical world the share that are different questions rose from about a quarter to about two fifths.
+  Each government has three questions and most traits only one, so more writing for traits is the
+  next gain.
 
 ## Saving long games
 Families are meant to be followed for millennia, so saving must cope with that.
@@ -85,8 +87,7 @@ would add work without removing the copying that causes the stall. Two places fo
 - **Finished past blocks** only if disk space becomes a problem: each is written once, but must be unpacked on load.
 
 ## Risks
-- **Sameness.** Within one world and across worlds (see above). Stage 3 helps; only more writing
-  fully solves it.
+- **Sameness.** Within one world (see above). Only more writing fully solves it.
 - **Long games.** Thousands of phases mean many generations per house. Generating on open has been
   measured only to phase 1,500.
 - **Galaxy size.** The chronicle grows with worlds times changes. Stage 1 measures it.

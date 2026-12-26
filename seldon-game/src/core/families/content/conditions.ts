@@ -1,8 +1,8 @@
 /** Choices forced by what it is like to live there. */
 
-import type { ConditionKind, Dilemma } from '../types';
+import type { CircumstanceKind, Dilemma } from '../types';
 
-export const CONDITIONS: Record<ConditionKind, Dilemma[]> = {
+export const CONDITIONS: Record<CircumstanceKind, Dilemma[]> = {
   held: [
     {
       id: 'held-1',

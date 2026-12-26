@@ -1,8 +1,10 @@
 /** What some choices leave to the line, and how it catches up with descendants. */
 
 import type { Catch, LastingThing, LastingType } from '../types';
+import { WORLD_LASTING } from './lasting-world';
 
 export const LASTING: Record<string, LastingThing> = {
+  ...WORLD_LASTING,
   'handed-it-over': {
     type: 'debt',
     name: 'The debt to the {others}',

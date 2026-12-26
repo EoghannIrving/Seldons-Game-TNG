@@ -1,13 +1,15 @@
 import { isDeepStrictEqual } from 'node:util';
-import { chronicleBefore } from '../src/core/chronicle';
+import { chronicleBefore, worldAt, type ChronicleEntry } from '../src/core/chronicle';
 import { familiesOf, type Dilemma, type House, type Person, type ReturnMoment } from '../src/core/families';
 import { CONDITIONS } from '../src/core/families/content/conditions';
 import { DILEMMAS } from '../src/core/families/content/dilemmas';
+import { GOVERNMENTS } from '../src/core/families/content/governments';
 import { CATCHES, LASTING } from '../src/core/families/content/lasting';
-import { LEGACY, SHAPED } from '../src/core/families/content/people';
+import { LEGACY, SHAPED, WORLD_UPBRINGING } from '../src/core/families/content/people';
 import { RETURNS } from '../src/core/families/content/returns';
+import { TRAITS } from '../src/core/families/content/traits';
 import { Galaxy } from '../src/core/galaxy';
-import { GalaxyShape, type GalaxyState } from '../src/core/types';
+import { GalaxyShape, GovernmentType, Trait, type GalaxyState } from '../src/core/types';
 import { serializeGalaxyState } from '../src/utils/storage';
 
 const SEED = 42;
@@ -94,7 +96,8 @@ function checkSimulationUntouched(state: GalaxyState): void {
 }
 
 const answersOf = (dilemmas: Dilemma[]) => dilemmas.flatMap((d) => [d.a, d.b]);
-const ALL_DILEMMAS = [...Object.values(DILEMMAS), ...Object.values(CONDITIONS)].flat();
+const CONDITION_LISTS = { ...CONDITIONS, ...GOVERNMENTS, ...TRAITS };
+const ALL_DILEMMAS = [...Object.values(DILEMMAS), ...Object.values(CONDITION_LISTS)].flat();
 const NEEDS_KIN: RegExp[] = [...Object.values(RETURNS).flat(), ...answersOf(ALL_DILEMMAS).flatMap((a) => (a.back ? [a.back] : []))]
   .filter((moment: ReturnMoment) => moment.needsKin)
   .map((moment) => new RegExp(`^${moment.ask.replace(/\?/g, '\\?').replace(/\{\w+\}/g, '.+')}$`));
@@ -163,17 +166,20 @@ function checkPlaceholders(families: Map<string, House[]>): void {
   };
 
   // A story is told later with the names it began with, plus the other family.
-  for (const [kind, list] of [...Object.entries(DILEMMAS), ...Object.entries(CONDITIONS)]) {
+  const ids = ALL_DILEMMAS.map((d) => d.id);
+  assert(new Set(ids).size === ids.length, 'Two dilemmas share an id');
+  for (const [kind, list] of [...Object.entries(DILEMMAS), ...Object.entries(CONDITION_LISTS)]) {
     check(list, kind);
     for (const answer of answersOf(list)) {
       const thing = answer.lasting ? LASTING[answer.lasting] : undefined;
+      assert(!answer.lasting || thing, `Nothing is written for ${answer.lasting}`);
       if (thing) check([thing, CATCHES[thing.type].filter((c) => !strings(c).join().includes('{ally}'))], kind, ['other', 'others']);
       if (thing && kind !== 'ally') assert(thing.type !== 'kin', `${kind}: kin stories need an ally`);
       if (!answer.back) check([RETURNS[answer.estranged ? 'estranged' : answer.flag] ?? []], kind);
     }
   }
   // A childhood is described with no names to hand.
-  for (const text of strings([LEGACY, SHAPED])) assert(!/[{}]/.test(text), `Nothing can fill: ${text}`);
+  for (const text of strings([LEGACY, SHAPED, WORLD_UPBRINGING])) assert(!/[{}]/.test(text), `Nothing can fill: ${text}`);
 }
 
 /** Houses carry on for as long as the record does, without growing without limit. */
@@ -194,6 +200,64 @@ function checkHousesContinue(state: GalaxyState, families: Map<string, House[]>)
   assert(kinds.size >= 14, `Expected a wide range of moments, got ${[...kinds].join(', ')}`);
 }
 
+type Character = { government: GovernmentType; traits: Trait[] };
+
+/** The same world over the same history, but governed and peopled differently throughout. */
+function recast(state: GalaxyState, starId: string, character: Character): GalaxyState {
+  const world = state.chronicle![starId]!;
+  const entries = world.entries.map((entry, index): ChronicleEntry => {
+    const { government: _government, traits: _traits, ...changes } = entry.changes;
+    return { ...entry, changes: index === 0 ? { ...changes, ...character } : changes };
+  });
+  return { ...state, chronicle: { [starId]: { latest: { ...world.latest, ...character }, entries } } };
+}
+
+/** Two worlds in the same conditions give different lives. */
+function checkWorldsDiffer(state: GalaxyState): void {
+  const kingdom: Character = { government: GovernmentType.Monarchy, traits: [Trait.Agrarian, Trait.Cautious] };
+  const market: Character = { government: GovernmentType.Oligarchy, traits: [Trait.Mercantile, Trait.Ambitious] };
+  const worlds = [...state.stars.keys()].slice(0, 30);
+  const lived = (character: Character) =>
+    worlds.flatMap((id) => familiesOf(recast(state, id, character), id)).flatMap((house) => house.people);
+
+  const [one, two] = [lived(kingdom), lived(market)];
+  const asked = (people: Person[]) => new Set(people.map((p) => p.choice?.dilemmaId));
+  const own = (character: Character) => [character.government, ...character.traits].flatMap((kind) => CONDITION_LISTS[kind]);
+
+  for (const [people, mine, theirs] of [[one, kingdom, market], [two, market, kingdom]] as const) {
+    const questions = asked(people);
+    assert(own(mine).every((d) => questions.has(d.id)), `${mine.government}: not all of its own questions came up`);
+    assert(own(theirs).every((d) => !questions.has(d.id)), `${mine.government}: asked another world's questions`);
+    const chosen = people.filter((p) => p.choice);
+    const fromCharacter = chosen.filter((p) => own(mine).some((d) => d.id === p.choice!.dilemmaId)).length / chosen.length;
+    assert(fromCharacter > 0.25, `${mine.government}: only ${fromCharacter.toFixed(2)} of choices come from its character`);
+  }
+
+  const average = (people: Person[], axis: 'ambition' | 'boldness') => {
+    const grown = people.filter((p) => p.start);
+    return grown.reduce((sum, p) => sum + p.start!.temper[axis].value, 0) / grown.length;
+  };
+  assert(average(two, 'ambition') - average(one, 'ambition') > 0.3, 'The market world should raise more ambitious people');
+  const farmers = (people: Person[]) => people.filter((p) => p.start?.trade.id === 'farmer').length / people.length;
+  assert(farmers(one) > farmers(two) * 1.2, 'The farming kingdom should have more farmers');
+}
+
+/** A question about a government or a people is only asked where the world had it at the time. */
+function checkCharacterFits(state: GalaxyState, families: Map<string, House[]>): void {
+  const characters = new Set<string>([...Object.values(GovernmentType), ...Object.values(Trait)]);
+  for (const [id, houses] of families) {
+    for (const person of houses.flatMap((house) => house.people)) {
+      const { choice } = person;
+      if (!choice || !characters.has(choice.kind)) continue;
+      const then = worldAt(state.chronicle![id]!, choice.phase)!;
+      assert(
+        choice.kind === then.government || (then.traits as string[]).includes(choice.kind),
+        `${id} ${person.id}: asked about ${choice.kind} where it did not apply`,
+      );
+    }
+  }
+}
+
 function main(): void {
   const log = console.log;
   console.log = () => {};
@@ -204,6 +268,8 @@ function main(): void {
   checkTheLiving(families);
   checkPlaceholders(families);
   checkHousesContinue(state, families);
+  checkCharacterFits(state, families);
+  checkWorldsDiffer(state);
   console.log = log;
   console.log('[PASS] families-smoke');
 }

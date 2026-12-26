@@ -3,7 +3,7 @@
  * The simulation never reads it. Families are generated from it.
  */
 
-import { EventType, GalaxyState, GovernmentType, Star } from './types';
+import { EventType, GalaxyState, GovernmentType, Star, Trait } from './types';
 
 /** The events families react to. Changes of ruler, subjects and dark ages show in the state. */
 const CHRONICLED_EVENTS: ReadonlySet<EventType> = new Set([
@@ -31,6 +31,7 @@ export interface WorldSnapshot {
   loyalty: number; // -1 to 1
   population: number;
   government: GovernmentType;
+  traits: Trait[]; // missing from records made before traits were kept
   subjectIds: string[];
 }
 
@@ -59,6 +60,7 @@ function snapshot(star: Star): WorldSnapshot {
     loyalty: Math.round(star.loyalty * 100) / 100,
     population: Math.round(star.population),
     government: star.governmentType,
+    traits: [...star.traits].sort(),
     // A subject's own list is stale bookkeeping; only a ruler has subjects.
     subjectIds: star.ruler === star.id ? star.subjects.filter((id) => id !== star.id).sort() : [],
   };
@@ -69,6 +71,7 @@ function changesSince(before: WorldSnapshot, now: WorldSnapshot): ChronicleEntry
   if (now.rulerId !== before.rulerId) changes.rulerId = now.rulerId;
   if (now.darkAge !== before.darkAge) changes.darkAge = now.darkAge;
   if (now.government !== before.government) changes.government = now.government;
+  if (now.traits.join() !== before.traits?.join()) changes.traits = now.traits;
   if (Math.abs(now.learning - before.learning) >= LEARNING_STEP) changes.learning = now.learning;
   if (Math.abs(now.damage - before.damage) >= DAMAGE_STEP) changes.damage = now.damage;
   if (Math.abs(now.loyalty - before.loyalty) >= LOYALTY_STEP) changes.loyalty = now.loyalty;

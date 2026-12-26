@@ -5,6 +5,8 @@
  * {other}/{others} (another family), {thing}, {want} and {livelihood} (from the trade).
  */
 
+import type { GovernmentType, Trait } from '../types';
+
 export type Axis = 'family' | 'principle' | 'boldness' | 'ambition';
 export type Weights = Partial<Record<Axis, number>>;
 export type Sex = 'f' | 'm';
@@ -24,8 +26,13 @@ export type WorldEventKind =
   | 'leaving'
   | 'newruler';
 
-/** What living there is like, whether or not anything changes. */
-export type ConditionKind = 'held' | 'free' | 'dark' | 'ruined' | 'learned' | 'unlearned';
+/** How things stand on a world, whether or not anything changes. */
+export type CircumstanceKind = 'held' | 'free' | 'dark' | 'ruined' | 'learned' | 'unlearned';
+
+/** What makes one world unlike another: how it is governed and what its people are like. */
+export type CharacterKind = `${GovernmentType}` | `${Trait}`;
+
+export type ConditionKind = CircumstanceKind | CharacterKind;
 
 export type MomentKind = WorldEventKind | ConditionKind | 'quiet';
 
@@ -132,13 +139,13 @@ export interface Trade {
   lettered: boolean;
 }
 
-export interface Trait {
+export interface Leaning {
   value: number; // -1 to 1
   why: string; // empty when they were born that way
 }
 
-export type Temperament = Record<Axis, Trait>;
-export type Reason = Trait & { axis: Axis };
+export type Temperament = Record<Axis, Leaning>;
+export type Reason = Leaning & { axis: Axis };
 
 /** A lasting thing with its names filled in, as it stood when it happened. */
 export interface Lasting {

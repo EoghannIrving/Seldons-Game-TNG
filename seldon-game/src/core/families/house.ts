@@ -10,13 +10,15 @@ import { SeededRandom } from '../../utils/seed-random';
 import { worldAt, type WorldChronicle, type WorldSnapshot } from '../chronicle';
 import { CONDITIONS } from './content/conditions';
 import { DILEMMAS } from './content/dilemmas';
+import { GOVERNMENTS } from './content/governments';
 import { CATCHES, LASTING } from './content/lasting';
-import { BOYS, GIRLS, TRADES } from './content/people';
+import { BOYS, GIRLS, TRADES, WORLD_UPBRINGING } from './content/people';
 import { RETURNS } from './content/returns';
+import { TRAITS } from './content/traits';
 import { bend, changed, choose, formTemperament } from './temperament';
 import { phrase, sentence, type Names } from './text';
 import type {
-  Answer, ConditionKind, Dilemma, Held, House, Kin, KinGroup, Lasting, MomentKind, Person,
+  Answer, CharacterKind, ConditionKind, Dilemma, Held, House, Kin, KinGroup, Lasting, MomentKind, Person,
   ReturnMoment, Sex, Temperament,
 } from './types';
 import { isRuled, type WorldEvent } from './world-events';
@@ -45,6 +47,15 @@ const HELD_LIMIT = 3;
 const EVENT_WEIGHT: Record<WorldEvent['kind'], number> = {
   purge: 9, lost: 8, freed: 7, hunger: 6, conquest: 5, restless: 4, ally: 3, thaw: 3, leaving: 2, newruler: 1,
 };
+
+const ALL_CONDITIONS: Record<ConditionKind, Dilemma[]> = { ...CONDITIONS, ...GOVERNMENTS, ...TRAITS };
+// A world's own character is asked about more often than how things happen to stand.
+const CHARACTER_WEIGHT = 2;
+
+/** How a world is governed and what its people are like, as recorded. */
+function characterOf(snapshot: WorldSnapshot): CharacterKind[] {
+  return [snapshot.government, ...(snapshot.traits ?? [])];
+}
 
 /** Order of moments that fall in the same phase, for one generation. */
 const enum Step { Birth, Age, Choice, Return, Catch }
@@ -155,8 +166,12 @@ export function liveHouse(setting: HouseSetting): House {
     // School reaches more children as knowledge rises; disgrace shuts the door.
     const lettered = legacy !== 'disgraced' && (random.random() < (snapshot.learning - 40) / 14 || legacy === 'office');
     const open = TRADES.filter((trade) => lettered || !trade.lettered);
+    const upbringing = characterOf(snapshot).map((kind) => WORLD_UPBRINGING[kind]);
+    // Work that is common on this world is that much likelier to be taken up.
+    const common = upbringing.flatMap((u) => u.trades ?? []);
+    const likely = [...open, ...open.filter((trade) => common.includes(trade.id))];
     const inherited = open.find((trade) => trade.id === parent?.record.start?.trade.id);
-    const trade = inherited && random.random() < 0.4 ? inherited : pick(open, random);
+    const trade = inherited && random.random() < 0.4 ? inherited : pick(likely, random);
 
     const second = parent?.record.second;
     life.temper = formTemperament({
@@ -168,6 +183,7 @@ export function liveHouse(setting: HouseSetting): House {
       legacy,
       hungryChild: events.some((e) => e.kind === 'hunger' && e.phase >= record.born && e.phase <= record.born + 2),
       heardOfFreedom: events.some((e) => e.kind === 'freed' && e.phase >= record.born && e.phase <= phase),
+      world: upbringing.map((u) => u.push),
     }, chance(life, 'temper'));
 
     const holds = (parent ? passedBy(parent) : []).map((held): Held => {
@@ -224,7 +240,7 @@ export function liveHouse(setting: HouseSetting): House {
   }
 
   function conditionsAt(snapshot: WorldSnapshot): ConditionKind[] {
-    const kinds: ConditionKind[] = [isRuled(starId, snapshot.rulerId) ? 'held' : 'free'];
+    const kinds: ConditionKind[] = [isRuled(starId, snapshot.rulerId) ? 'held' : 'free', ...characterOf(snapshot)];
     if (snapshot.darkAge) kinds.push('dark');
     if (snapshot.damage > 0.35) kinds.push('ruined');
     kinds.push(snapshot.learning < 40 ? 'unlearned' : 'learned');
@@ -268,10 +284,13 @@ export function liveHouse(setting: HouseSetting): House {
       kind = event.kind;
       options = fresh(DILEMMAS[event.kind]);
     } else {
-      const around = conditionsAt(snapshot).filter((c) => fresh(CONDITIONS[c]).length);
+      const own: ConditionKind[] = characterOf(snapshot);
+      const around = conditionsAt(snapshot)
+        .filter((c) => fresh(ALL_CONDITIONS[c]).length)
+        .flatMap((c) => (own.includes(c) ? Array<ConditionKind>(CHARACTER_WEIGHT).fill(c) : [c]));
       if (around.length && random.random() < 0.85) {
         kind = pick(around, random);
-        options = fresh(CONDITIONS[kind as ConditionKind]);
+        options = fresh(ALL_CONDITIONS[kind as ConditionKind]);
       }
       if (isRuled(starId, snapshot.rulerId)) rulerId = snapshot.rulerId;
     }

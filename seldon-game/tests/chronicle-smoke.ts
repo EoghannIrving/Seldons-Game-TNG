@@ -27,6 +27,7 @@ function checkRecordFollowsWorlds(galaxy: Galaxy): void {
       assert(latest.rulerId === star.ruler, `${where}: ruler`);
       assert(latest.darkAge === star.darkAge, `${where}: dark age`);
       assert(latest.government === star.governmentType, `${where}: government`);
+      assert(isDeepStrictEqual(latest.traits, [...star.traits].sort()), `${where}: traits`);
       assert(Math.abs(latest.learning - star.administrativeTech) <= 6, `${where}: learning`);
       assert(Math.abs(latest.damage - star.infrastructureDamage) <= 0.17, `${where}: damage`);
       assert(Math.abs(latest.loyalty - star.loyalty) <= 0.32, `${where}: loyalty`);
