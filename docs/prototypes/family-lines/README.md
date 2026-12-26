@@ -13,6 +13,10 @@ what was asked of them, what they kept and lost, and their children.
 - **People:** generated in the page from fixed seeds. The history data is embedded in the page.
 - **Years:** shown at 7 per phase.
 
+## What forces a choice
+Something the world did (occupation, freedom, conquest, purge), how the world is at the time (ruled
+from elsewhere, dark age, ruins, schooling, self-rule), or a private family trouble.
+
 ## What lasts
 Some choices leave something behind: a debt, grudge, secret, custom, vow, family rule, favour owed,
 and so on. It passes down the line, and how the story drifts from what happened depends on who

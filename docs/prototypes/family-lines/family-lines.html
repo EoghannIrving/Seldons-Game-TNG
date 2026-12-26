@@ -374,7 +374,7 @@ const THINGS = {
 };
 function leaves(p, other) {
   const c = p.choice;
-  const key = c.flag === 'sold' ? 'sold' : c.flag === 'grief' ? 'grief' : c.did === 'Stayed.' && c.event.kind !== 'quiet' ? '' : c.did;
+  const key = c.key ? c.key : c.flag === 'sold' ? 'sold' : c.flag === 'grief' ? 'grief' : c.did === 'Stayed.' && c.event.kind !== 'quiet' ? '' : c.did;
   const t = THINGS[key];
   if (!t) return null;
   const fill = s => { const out = s.replace(/\{p\}/g, p.first).replace(/\{w\}/g, c.who.n).replace(/\{o\}/g, other).replace(/\{O\}/g, other + 's').replace(/\{T\}/g, p.trade.thing); return out[0].toUpperCase() + out.slice(1); };
@@ -418,6 +418,117 @@ const CATCHES = {
     catchUp('A {o} arrives offering to repay it all at once.', way('Accepted.', 'After that the two families were merely neighbours.', {m:.8}, true), way('Refused to be paid off.', 'The bond held another lifetime.', {d:.6,k:.6,m:-.6}, false))],
   kin: [catchUp('A stranger lands, claiming to be one of the family from the Whassalian worlds.', way('Took them in.', 'They were nothing like the stories, and stayed.', {b:.8,k:.4}, true), way('Turned them away.', 'The stories were kept in better repair that way.', {b:-1}, false))],
 };
+
+// ---- conditions: what it is like to live there, whether or not anything changes ----
+// {p} who chooses, {w} the relative, {R} whoever rules.
+// An answer: did, kept, lost, what it asks of a person, flag, and what comes back later:
+// [question, [did, result, asks, shift, what a child sees], [the other]]
+const ans = (did, kept, lost, w, flag, back) => ({ did, kept, lost, w, flag, back });
+const cond = (ask, a, b) => ({ ask, a, b });
+const CONDITIONS = {
+  held: { label: 'Ruled from elsewhere', when: s => s.ruler !== DATA.world, list: [
+    cond("{R} offers places at its own school for one child from each house. {w} says the child will come home a stranger.",
+      ans('Sent the child to their school.', 'a way up for the child', "{w}'s goodwill", {m:1,d:-.3}, 'office',
+        ['The child comes home speaking like {R}, and is ashamed of the house.', ['Asked to be taught.', 'It was an awkward, long education.', {k:1}, ['k',.4], 'learn from their own child'], ['Told the child to leave.', 'The child did.', {m:-1,k:-.5}, ['k',-.4], 'turn a child out']]),
+      ans('Kept the child at home.', 'the child as one of their own', 'the only door out', {k:1,m:-.5}, 'obscure',
+        ['The child, grown, asks why that door was shut.', ['Told them honestly.', 'It did not mend things, but it was heard.', {d:1}, ['d',.4], 'give an honest account'], ['Said it was never offered.', 'The lie held.', {d:-1,k:.3}, ['d',-.5], 'lie to keep the peace']])),
+    cond("{R}'s collectors have set the levy higher than the house can pay. A neighbour knows a way to hide part of the crop.",
+      ans('Hid part of it.', 'enough to eat', 'an easy night for many years', {b:1,d:-.4}, 'marked',
+        ['The neighbour is caught, and asked who else.', ['Came forward first.', 'The fine was heavy and was shared.', {d:1,b:.5}, ['d',.5], 'stand beside a caught neighbour'], ['Stayed silent.', 'The neighbour never looked this way again.', {b:-1,k:.5}, ['b',-.4], 'let a neighbour take it alone']]),
+      ans('Paid in full.', 'a clean name with {R}', 'the good food, and some of the children’s health', {b:-1,d:.3}, 'passedOver',
+        ['The collector offers a post: go round and assess the others.', ['Took the post.', 'There was plenty at home after that.', {m:1,d:-.5}, ['m',.4], 'go collecting from neighbours'], ['Declined.', 'Someone harsher got it.', {d:1,m:-.5}, ['d',.4], 'refuse to turn on neighbours']])) ] },
+  dark: { label: 'A dark age', when: s => s.darkAge, list: [
+    cond("Nobody trusts the money any more. {w} wants to trade the family's tools for land to grow food.",
+      ans('Traded the tools for land.', 'food every year', 'the craft, which nobody learned again', {b:-.3,m:-1}, 'obscure',
+        ['Someone arrives needing the old skill, and offering much for it.', ['Tried to remember it.', 'Half of it came back.', {b:1,m:.5}, ['m',.5], 'try for something lost'], ['Said it was gone.', 'It was, after that.', {b:-1}, ['b',-.4], 'let a skill die']]),
+      ans('Kept the tools.', 'a craft to hand on', 'two hungry winters', {m:1,b:.5}, 'passedOver',
+        ['A starving stranger asks to be taught the trade for bread.', ['Taught them.', 'The house ate less and was not alone.', {d:.6,k:-.3}, ['d',.4], 'share what little there was'], ['Sent them away.', 'The craft stayed in the family.', {k:1}, ['k',.4], 'guard the craft']])),
+    cond("The roads are unsafe and the district is arming. {w} asks {p} not to join the watch.",
+      ans('Joined the watch.', 'a safer street', "{w}'s peace of mind", {b:1,d:.3}, 'marked',
+        ['The watch now takes what it likes from those it guards.', ['Walked out of it.', 'They were not gentle about it.', {d:1,b:.3}, ['d',.6], 'leave the watch at a cost'], ['Stayed in.', 'The house did well out of it.', {m:1,d:-.6}, ['d',-.5], 'profit from the watch']]),
+      ans('Stayed by the door.', "{w}'s trust", "the neighbours' respect", {k:1,b:-.6}, 'obscure',
+        ['Raiders come to the house next door at night.', ['Went out to them.', 'The neighbours did not forget it.', {b:1}, ['b',.7], 'go out into the night for others'], ['Barred the door.', 'Everyone in the house lived.', {k:1,b:-1}, ['b',-.5], 'bar the door and listen']])) ] },
+  ruined: { label: 'Among ruins', when: s => s.damage > .35, list: [
+    cond("The old works are falling in. There is good money for those who strip them, and {w} has seen what falls on the strippers.",
+      ans('Went stripping the works.', 'a full table', "{w}'s patience, and two fingers", {b:1,m:.5}, 'office',
+        ['A child of the house wants to come along.', ['Took them.', 'They learned fast.', {m:1,b:.5}, ['b',.4], 'take a child into danger'], ['Forbade it.', 'The child went with someone else.', {k:1,b:-.5}, ['b',-.3], 'forbid what they did themselves']]),
+      ans('Left the works alone.', 'whole limbs', 'the chance to get ahead of the hunger', {b:-1,k:.3}, 'obscure',
+        ['The water fails, and only someone who goes into the works can mend it.', ['Went in at last.', 'The water ran, and they were thanked for a week.', {b:1,d:.5}, ['b',.7], 'go where they had feared to'], ['Moved the family instead.', 'Others did the mending.', {k:1,b:-1}, ['k',.3], 'move on rather than mend']])),
+    cond("There is one sound roof to be had, and another family with an old claim to it.",
+      ans('Took the roof.', 'the children dry', 'any claim to be better than others', {k:1,d:-1}, 'collaborator',
+        ['The other family is found sleeping in the wet.', ['Made room for them.', 'It was crowded and nearly friendly.', {d:1}, ['d',.6], 'share a roof they had taken'], ['Shut the shutters.', 'The winter passed.', {k:.5,d:-1}, ['d',-.4], 'shut out the cold and the people in it']]),
+      ans('Let them have it.', 'a clear conscience', 'a dry winter', {d:1,b:-.3}, 'moved',
+        ['The family given the roof now offers half of it back.', ['Accepted.', 'The two houses grew into one street.', {k:.4}, ['k',.3], 'accept a kindness'], ['Would not take it.', 'They were proud of that, and cold.', {d:.5,k:-.5}, ['d',.3], 'refuse to be repaid']])) ] },
+  unlearned: { label: 'Few schools', when: s => s.tech < 40, list: [
+    cond("A travelling teacher will take one pupil. {w} and a child of the house both want it, and there is money for one.",
+      ans('Paid for the child.', 'someone in the house who can read', "{w}'s hope, for good", {m:1,k:-.3}, 'office',
+        ['The child now reads out what the family has been putting its mark to.', ['Had every paper read.', 'Some of it was worse than nobody knowing.', {b:1,d:.5}, ['d',.4], 'face what had been signed'], ['Told them to stop.', 'The papers went back in the box.', {b:-1}, ['b',-.4], 'choose not to know']]),
+      ans('Paid for {w}.', "{w}'s gratitude", "the child's one chance", {k:1,m:-.3}, 'obscure',
+        ['{w} leaves to clerk elsewhere, and does not offer to teach anyone.', ['Went and asked.', 'Lessons came by letter, slowly.', {b:.6,k:.6}, ['b',.3], 'ask for what was owed'], ['Let it be.', 'No one in the house learned.', {b:-1,m:-.3}, ['m',-.3], 'swallow a slight']])),
+    cond("A stranger with fine papers offers to buy the land for a sum nobody here can check.",
+      ans('Made a mark and sold.', 'coin in hand', 'ground that turns out to be worth ten times more', {m:1,b:.5}, 'moved',
+        ['The stranger returns, wanting the neighbours to sell too, and offering a share.', ['Warned the neighbours.', 'They listened, mostly.', {d:1,b:.3}, ['d',.6], 'warn others off'], ['Took the share.', 'It bought a great deal.', {m:1,d:-.8}, ['d',-.5], 'help cheat the neighbours']]),
+      ans('Refused to mark anything.', 'the ground', 'the only money that was ever offered', {b:-1,k:.4}, 'obscure',
+        ['The crop fails on the ground that was kept.', ['Held on.', 'It was a thin life on their own soil.', {d:.5,m:-.6}, ['m',-.4], 'starve sooner than sell'], ['Sold after all, for less.', 'Nothing was said.', {m:.6,k:.3}, ['b',-.3], 'give up what they had fought for']])) ] },
+  learned: { label: 'Schools are open', when: s => s.tech >= 40, list: [
+    cond("{p} can read what {w} cannot: the deed {w} is proud of gives them nothing.",
+      ans('Told {w}.', 'the truth between them', "{w}'s pride, and much of their liking", {d:1,k:-.3}, 'passedOver',
+        ['{w} will not sign anything now without {p}, and it takes up every free day.', ['Kept reading for them.', 'It was tedious and it was close.', {k:1}, ['k',.4], 'give their days to it'], ['Said they must manage.', '{w} managed badly.', {m:1,k:-.7}, ['k',-.3], 'walk away from the burden']]),
+      ans('Said it was in order.', "{w}'s peace", 'the chance to save the house', {k:1,d:-1}, 'collaborator',
+        ['The bailiffs arrive with the true deed.', ['Admitted knowing.', 'It was a bad week, and then it was over.', {d:1}, ['d',.6], 'own up'], ['Acted as surprised as anyone.', 'No one ever found out.', {d:-1,b:-.3}, ['d',-.5], 'keep up a lie']])),
+    cond("There is a place to study across the sea, and it takes the years when {w} will most need help.",
+      ans('Went to study.', 'a profession', "the years {w} needed them", {m:1,b:.4}, 'office',
+        ['Home again, {p} finds the old ways of the house foolish, and says so.', ['Bit their tongue after.', 'They were let back to the table.', {k:1}, ['k',.4], 'learn to hold back'], ['Went on saying so.', 'The house split into two kinds of people.', {d:.6,k:-.8}, ['k',-.4], 'insist on being right']]),
+      ans('Stayed to help.', "{w}'s thanks", 'the profession', {k:1,m:-.6}, 'passedOver',
+        ["A younger one is offered the same place, and the house can't spare them either.", ['Sent them.', 'The work doubled, and was done.', {m:.6,d:.4}, ['m',.3], 'let another go'], ['Kept them back.', 'So it goes in this house.', {k:.8,m:-.6}, ['m',-.3], 'hold another back']])) ] },
+  free: { label: 'Self-rule', when: s => s.ruler === DATA.world, list: [
+    cond("With no outside power to blame, the district must choose a magistrate. {w} begs {p} not to stand.",
+      ans('Stood for magistrate.', 'a hand on how things go', "{w}'s quiet life", {m:1,b:.5}, 'office',
+        ['A case comes before the bench with {w} on the wrong side of it.', ['Judged it fairly.', '{w} paid the fine in silence.', {d:1,k:-.5}, ['d',.6], 'rule against their own'], ['Found for {w}.', 'People noticed.', {k:1,d:-1}, ['d',-.5], 'bend the law for family']]),
+      ans('Did not stand.', "{w}'s peace", 'any say in what followed', {k:1,b:-.6}, 'obscure',
+        ['The one who did stand is now ruining the district.', ['Spoke against them in public.', 'It took years and some windows.', {b:1,d:.5}, ['b',.6], 'speak up at last'], ['Kept out of it.', 'The house was left alone.', {b:-1,k:.3}, ['b',-.4], 'keep their head down']])),
+    cond("The new state wants a tithe of labour. {w} is too weak to give it, and someone must serve double.",
+      ans('Served double.', "{w}'s health", 'two planting seasons', {k:1,d:.3}, 'sold',
+        ['{w} recovers, and does not offer to serve the next time.', ['Served again without a word.', 'It became expected.', {k:1}, ['k',.4], 'give without being asked'], ['Demanded their share.', 'It was a loud evening.', {m:.6,k:-.6}, ['k',-.3], 'ask for fairness']]),
+      ans('Bought an exemption.', 'the fields in good order', 'standing with those who served', {m:1,d:-.6}, 'collaborator',
+        ['Those who served are given land. The exempt are not.', ['Argued for a share anyway.', 'Some was got, with bad feeling.', {m:1,b:.3}, ['m',.4], 'want what others earned'], ['Accepted it.', 'It was only right, they said, once.', {d:1}, ['d',.4], 'admit what was fair']])) ] },
+};
+// Turn one of these into a choice for a particular person.
+function build(def, p, w, ruler) {
+  const fill = s => { const out = s.replace(/\{p\}/g, p.first).replace(/\{w\}/g, w).replace(/\{R\}/g, ruler); return out[0].toUpperCase() + out.slice(1); };
+  const answer = x => {
+    const [q, y, z] = x.back;
+    const later = o => opt2(fill(o[0]), fill(o[1]), o[2], o[3], o[4]);
+    return { did: fill(x.did), kept: x.kept.replace(/\{w\}/g, w).replace(/\{R\}/g, ruler), lost: x.lost.replace(/\{w\}/g, w), w: x.w, flag: x.flag,
+      key: x.did, back: () => ({ ask: () => fill(q), a: later(y), b: later(z) }) };
+  };
+  return { ask: () => fill(def.ask), a: answer(def.a), b: answer(def.b) };
+}
+// What some of those answers leave behind.
+Object.assign(THINGS, {
+  'Sent the child to their school.': thing('pride', 'The first one schooled', '{p} sent a child to the rulers’ school, against {w}.', 'We were the first in the district to go to school.',
+    ['We have always been scholars.', 'Governors have come from this house.'], ['They took a child and sent back a stranger.', 'Schooling steals your own.'], ['Someone went to a school once.', 'We can all read. Why ask?'], ['The first school day is a feast.', 'A new child is given a pen before a spoon.']),
+  'Kept the child at home.': thing('rule', 'Not their school', '{p} kept a child out of the rulers’ school.', 'We do not send our own to be remade.',
+    ['We defied an empire over a child.', 'Our house never once bowed.'], ['We were kept ignorant and called it pride.', 'They held us down, our own people.'], ['School was not for us.', 'We manage.'], ['Lessons are given at the table, after dark.', 'We close the shutters to teach a child anything.']),
+  'Hid part of it.': thing('secret', 'The second granary', '{p} hid part of the crop from the collectors.', 'There is a place under the floor. Say nothing.',
+    ['We fed the whole district in secret.', 'We broke the empire’s levy.'], ['They would have starved us.', 'Never pay what is asked.'], ['Keep something by.', 'Do not ask where.'], ['A handful from every harvest goes under the floor.', 'Grain is buried for luck.']),
+  'Kept the tools.': thing('pride', 'The kept craft', '{p} went hungry sooner than sell the tools of the trade.', '{p} starved to keep our trade alive.',
+    ['We are masters from before the dark.', 'No one on the world can do what we do.'], ['We were fed on pride.', 'Tools come first here, and children after.'], ['We have always had these.', 'It is just what we do.'], ['The tools are oiled every rest day.', 'A newborn’s hand is laid on the oldest tool.']),
+  'Traded the tools for land.': thing('lost', 'The lost craft', '{p} traded {T} and the craft that went with it for land.', 'We were craftsmen before we were farmers.',
+    ['We built the great works.', 'Our forebears could make anything.'], ['Hunger took our trade.', 'We were robbed of what we were.'], ['We farm.', 'We have always farmed.'], ['An empty rack hangs by the door.', 'Children play at a trade nobody can name.']),
+  'Joined the watch.': thing('pride', 'The night watch', '{p} joined the watch in the bad years, though {w} begged otherwise.', '{p} kept the street safe.',
+    ['{p} commanded an army.', 'We are a house of generals.'], ['{p} left us frightened every night.', 'Men with sticks are all alike.'], ['Those were rough years.', 'Nothing to tell.'], ['Someone always sits up on the first night of winter.', 'A stick stands behind the door and is never moved.']),
+  'Took the roof.': thing('harm', 'The house on another’s claim', '{p} took a roof that another family had a claim to.', 'This house is ours. Never mind how.',
+    ['This house was granted to us for great service.', 'We have held this roof since the founding.'], ['We had to take, and would again.', 'What you hold is yours.'], ['We have been here a while.', 'Old quarrels are best left.'], ['A bowl is set outside on wet nights.', 'The door is left on the latch in rain.']),
+  'Let them have it.': thing('favour', 'The roof given away', '{p} gave up a sound roof to another family.', 'There is a house in this town that is warm because of us.',
+    ['Half the town lives under roofs we gave.', 'We were lords who housed the poor.'], ['We froze so strangers could be dry.', 'Give nothing away.'], ['We moved about.', 'One house is like another.'], ['No one is turned from the door in winter.', 'A guest gets the dry corner.']),
+  'Paid for the child.': thing('vow', 'One reader in every generation', '{p} spent everything on one child’s lessons, over {w}.', 'One of us must always be able to read.',
+    ['We are sworn keepers of learning.', 'Libraries were founded in our name.'], ['One gets everything and the rest get nothing.', 'The clever one is always fed first.'], ['We like a bit of reading.', 'It comes in useful.'], ['The youngest is taught letters by the eldest.', 'A page is read aloud each new year, understood or not.']),
+  'Said it was in order.': thing('secret', 'The worthless deed', '{p} knew the deed was worthless and said otherwise.', 'Do not look too closely at the old deed.',
+    ['We once owned half the district.', 'A great estate was stolen from us.'], ['We were lied to by our own.', 'Trust no reader.'], ['There was a paper.', 'It is all one now.'], ['A sealed paper is handed down and never opened.', 'It is bad luck to read the deed.']),
+  'Served double.': thing('vow', 'Carrying the weak', '{p} did two people’s labour so {w} need not.', 'We carry our own.',
+    ['We built the new state with our backs.', 'No house gave more.'], ['The weak ride on the strong here.', 'Someone always shirks and someone pays.'], ['We help out.', 'It is nothing.'], ['The strongest takes the heaviest load, unasked.', 'No one lifts alone in this house.']),
+});
 
 // What a parent's choice does to a child's start in life.
 const LEGACY = {
@@ -519,15 +630,21 @@ function makeFamily(seed) {
     const open = world.filter(w => w.phase >= p.born + 2.4 && w.phase <= p.born + 7 && w.phase <= LAST && w !== theirs && spare(w).length);
     const score = new Map(open.map(w => [w, weight[w.kind] + r() * 6]));
     open.sort((a, b) => score.get(b) - score.get(a));
-    let ev = r() < .8 ? open[0] : null;
-    if (!ev && p.born + 3 <= LAST) ev = { phase: Math.min(LAST, p.born + 3 + r() * 3), kind: 'quiet', label: 'A family matter' };
+    let ev = r() < .8 ? open[0] : null, from = null;
+    if (!ev && p.born + 3 <= LAST) {
+      const phase = Math.min(LAST, p.born + 3 + r() * 2), s = snapAt(phase);
+      const now = Object.values(CONDITIONS).filter(c => c.when(s)).flatMap(c => c.list.filter(x => !usedDilemmas.has(x)).map(x => ({ c, x })));
+      if (now.length && r() < .85) { from = pick(now); ev = { phase, kind: 'condition', label: from.c.label }; }
+      else ev = { phase, kind: 'quiet', label: 'A family matter' };
+    }
     if (!ev || ev.phase > LAST) return;
-    const d = pick(spare(ev).length ? spare(ev) : DILEMMAS[ev.kind]);
-    usedDilemmas.add(d);
     const kin = [{ n: p.partner, rel: p.sex === 'f' ? 'husband' : 'wife' }];
     if (p.parent && p.parent.died > ev.phase && !p.parent.left) kin.push({ n: p.parent.first, rel: p.parent.sex === 'f' ? 'mother' : 'father' });
     else kin.push({ n: name(partnerSex), rel: p.sex === 'f' ? 'brother' : 'sister' });
     const who = pick(kin), w = who.n;
+    const chosen = from ? from.x : pick(spare(ev).length ? spare(ev) : DILEMMAS[ev.kind]);
+    usedDilemmas.add(chosen);
+    const d = from ? build(chosen, p, w, snapAt(ev.phase).ruler) : chosen;
     // The option that suits them better wins, with a little chance on top.
     const fit = o => Object.entries(o.w).reduce((s, [axis, n]) => s + n * p.temper[axis].v, 0);
     const fa = fit(d.a) + (r() - .5) * .3, fb = fit(d.b) + (r() - .5) * .3;
@@ -537,7 +654,7 @@ function makeFamily(seed) {
       .map(([axis]) => ({ axis, ...p.temper[axis] }));
     const close = Math.abs(fa - fb) < .4;
     p.choice = { phase: ev.phase, event: ev, ask: d.ask(p, w), who, did: val(opt.did, p, w), kept: val(opt.kept, p, w),
-      lost: val(opt.lost, p, w), other: val(other.did, p, w), flag: opt.flag, bond: opt.bond, back: opt.back, reasons, close };
+      lost: val(opt.lost, p, w), other: val(other.did, p, w), flag: opt.flag, bond: opt.bond, back: opt.back, key: opt.key, reasons, close };
     if (opt.flag === 'sold' && p.heirloom) p.heirloom.sold = true;
     if (opt.leaves) p.left = ev.phase;
     p.died = Math.max(p.died, ev.phase + 1);
@@ -650,6 +767,8 @@ function draw() {
     svg.append(el('text', { x: x(span.from) + 6, y: 31 }, free ? 'Free' : 'Ruled by ' + span.ruler));
   });
   const sel = people[selected];
+  const standing = Object.values(CONDITIONS).filter(c => c.when(DATA.snaps[0]) && c !== CONDITIONS.held && c !== CONDITIONS.free).map(c => c.label.toLowerCase());
+  svg.append(el('text', { x: left + 70, y: 12, class: 'dim' }, standing.length ? 'at the start: ' + standing.join(', ') : ''));
   const ends = [];
   world.filter(w => w.phase <= LAST).forEach(w => {
     const lx = x(w.phase);
