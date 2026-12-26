@@ -43,6 +43,9 @@ const SECOND_CHILD_CHANCE = 0.45;
 const RECENT_DILEMMAS = 8;
 const RECENT_NAMES = 14;
 const HELD_LIMIT = 3;
+// From this many generations on, a story may simply not be passed down.
+const FADES_AFTER = 3;
+const FORGOTTEN_CHANCE = 0.25;
 
 const EVENT_WEIGHT: Record<WorldEvent['kind'], number> = {
   purge: 9, lost: 8, freed: 7, hunger: 6, conquest: 5, restless: 4, ally: 3, thaw: 3, leaving: 2, newruler: 1,
@@ -186,7 +189,9 @@ export function liveHouse(setting: HouseSetting): House {
       world: upbringing.map((u) => u.push),
     }, chance(life, 'temper'));
 
-    const holds = (parent ? passedBy(parent) : []).map((held): Held => {
+    const remembered = (parent ? passedBy(parent) : []).filter((held) =>
+      held.distance < FADES_AFTER || chance(life, `remembers ${held.lasting.id}`).random() >= FORGOTTEN_CHANCE);
+    const holds = remembered.map((held): Held => {
       const distance = held.distance + 1;
       if (distance !== 2) return { ...held, distance };
       return { ...held, distance, way: bend(parent!.temper!, chance(life, `told ${held.lasting.id}`)), tellerId: parent!.record.id };

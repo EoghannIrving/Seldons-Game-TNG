@@ -108,6 +108,7 @@ export function buildEncyclopediaWorkspaceShellHtml(args: {
             <button id="encyclopediaDemographicsTabBtn" class="encyclopedia-tab-btn ${activeTab === 'demographics' ? 'active' : ''}" type="button">Demographics</button>
             <button id="encyclopediaInvestigationsTabBtn" class="encyclopedia-tab-btn ${activeTab === 'investigations' ? 'active' : ''}" type="button">Investigations</button>
             <button id="encyclopediaNavigatorTabBtn" class="encyclopedia-tab-btn ${activeTab === 'navigator' ? 'active' : ''}" type="button">Navigator</button>
+            <button id="encyclopediaFamiliesTabBtn" class="encyclopedia-tab-btn ${activeTab === 'families' ? 'active' : ''}" type="button">Families</button>
           </div>
         </div>
         ${
@@ -137,7 +138,9 @@ export function buildEncyclopediaWorkspaceShellHtml(args: {
           ${starFilterLabel ? `<span>${starFilterLabel}</span>` : ''}
           <span>${displayedEventsCount} of ${filteredEventsCount} events</span>
         </div>
-        ${activeTab === 'events'
+        ${activeTab === 'families'
+          ? '<div id="encyclopediaFamiliesPane" class="encyclopedia-workspace-content families-pane"></div>'
+          : activeTab === 'events'
           ? eventsPaneHtml
           : `
             ${

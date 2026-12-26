@@ -13,9 +13,19 @@ This document tracks the technical evolution, design decisions, and implementati
 
 **Active planning source:** `ROADMAP.md`
 
-**Next work:** Exploration with families (see `ROADMAP.md` and `docs/FAMILIES_PLAN.md`). The world chronicle and the family engine are built; nothing shows families in the game yet. This document should record those only after implementation.
+**Next work:** Exploration with families (see `ROADMAP.md` and `docs/FAMILIES_PLAN.md`). Families are in the game, in the Encyclopedia's Families tab. This document should record those only after implementation.
 
 ### Updates
+Update (2026-12-25), Families tab (families stage 4):
+- A Families tab in the Encyclopedia: choose a world and one of its three houses; lives are drawn as bars against who ruled and what happened, over 36 phases, with earlier stretches available.
+- A card for each person: trade, childhood, temperament and why, what they were told and what really happened, their choices, and their children.
+- "What lasted" follows one thing handed down and shows how each person was told it.
+- A Families button in the star view opens the tab for that world (`src/ui/encyclopedia/encyclopedia-families-pane.ts`).
+- Stories now fade: from the third generation on, each handing down has a one in four chance of losing a story.
+- Fault fixed: with a star view open, switching to the Encyclopedia raised a drawing error on every frame, because the hidden canvas was still drawn.
+- The detail view render baseline was re-recorded for the new button.
+- Checked by `tests/families-pane-smoke.ts` and by hand in headless Edge.
+
 Update (2026-12-25), worlds differ (families stage 3):
 - The chronicle now records each world's traits, which change during a game through cultural spread.
 - A world's government and traits, as they stood when a person came of age, lean their temperament and make some work commoner.

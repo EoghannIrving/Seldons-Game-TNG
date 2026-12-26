@@ -280,7 +280,7 @@ export const LASTING: Record<string, LastingThing> = {
   },
   'went-with-them': {
     type: 'kin',
-    name: 'Our people with the {ally}',
+    name: 'Our people on the {ally} worlds',
     truth: '{name} left {world} for ever to stay with {kin}.',
     first: 'We have kin on the {ally} worlds.',
     ways: {

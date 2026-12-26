@@ -34,6 +34,7 @@ type EncyclopediaViewStateLike = Pick<
   | 'starFilters'
   | 'navigatorExpandedGroupIds'
   | 'scoredInvestigationCaseIds'
+  | 'families'
 >;
 
 interface NarrativeChapterLike {
@@ -111,6 +112,7 @@ export function bindEncyclopediaCoreInteractions(args: {
   const demographicsTabBtn = workspace.querySelector('#encyclopediaDemographicsTabBtn') as HTMLButtonElement | null;
   const investigationsTabBtn = workspace.querySelector('#encyclopediaInvestigationsTabBtn') as HTMLButtonElement | null;
   const navigatorTabBtn = workspace.querySelector('#encyclopediaNavigatorTabBtn') as HTMLButtonElement | null;
+  const familiesTabBtn = workspace.querySelector('#encyclopediaFamiliesTabBtn') as HTMLButtonElement | null;
   const eventsListModeBtn = workspace.querySelector('#encyclopediaEventsListModeBtn') as HTMLButtonElement | null;
   const eventsTimelineModeBtn = workspace.querySelector('#encyclopediaEventsTimelineModeBtn') as HTMLButtonElement | null;
   const narrativeChapterModeBtn = workspace.querySelector('#encyclopediaNarrativeChapterModeBtn') as HTMLButtonElement | null;
@@ -167,6 +169,11 @@ export function bindEncyclopediaCoreInteractions(args: {
 
   navigatorTabBtn?.addEventListener('click', () => {
     setViewState((prev) => ({ ...prev, activeTab: 'navigator' }));
+    renderEncyclopedia();
+  });
+
+  familiesTabBtn?.addEventListener('click', () => {
+    setViewState((prev) => ({ ...prev, activeTab: 'families' }));
     renderEncyclopedia();
   });
 

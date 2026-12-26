@@ -16,9 +16,11 @@ export type DemographicMetricKey =
   | 'activeCrises';
 
 export type EncyclopediaDisplayMode = 'atlas' | 'split';
-export type EncyclopediaActiveTab = 'events' | 'narrative' | 'demographics' | 'navigator' | 'investigations';
+export type EncyclopediaActiveTab = 'events' | 'narrative' | 'demographics' | 'navigator' | 'investigations' | 'families';
 export type EncyclopediaEventsViewMode = 'list' | 'timeline';
 export type EncyclopediaNarrativeViewMode = 'chapter' | 'document';
+
+import type { FamiliesView } from './encyclopedia-families-pane';
 
 export interface EncyclopediaViewState {
   searchText: string;
@@ -38,6 +40,7 @@ export interface EncyclopediaViewState {
   selectedPhase: number | null;
   selectedChapterId: string | null;
   scoredInvestigationCaseIds: string[];
+  families: FamiliesView;
 }
 
 export interface SimulationNavigationContext {

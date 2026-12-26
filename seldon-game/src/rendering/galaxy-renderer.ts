@@ -82,6 +82,7 @@ export class GalaxyRenderer {
   private selectedVisualByStarId: Record<string, 'star_system' | 'capital_city'> = {};
   private detailVisualToggleHitboxes: Array<{ x: number; y: number; w: number; h: number; type: 'star_system' | 'capital_city' }> = [];
   private detailCloseHitbox: { x: number; y: number; w: number; h: number } | null = null;
+  private detailFamiliesHitbox: { x: number; y: number; w: number; h: number } | null = null;
   private detailBreadcrumbHitboxes: Array<{ x: number; y: number; w: number; h: number; target: 'galaxy' | DetailTab }> = [];
   private detailRelatedHitboxes: Array<{ x: number; y: number; w: number; h: number; tab: DetailTab }> = [];
   private detailSpineHitboxes: Array<{ x: number; y: number; w: number; h: number; tab: DetailTab }> = [];
@@ -665,6 +666,11 @@ export class GalaxyRenderer {
       this.detailInteractionTelemetry.closeActions += 1;
     }
     return hit;
+  }
+
+  checkDetailFamiliesClick(x: number, y: number): boolean {
+    return this.selectedStar !== null && this.detailFamiliesHitbox !== null
+      && this.pointInRect(x, y, this.detailFamiliesHitbox);
   }
 
   checkDetailInteractionClick(x: number, y: number): boolean {
@@ -2793,6 +2799,7 @@ export class GalaxyRenderer {
       const selectedVisual = this.getPreferredDetailVisual(star.id);
       
       this.detailCloseHitbox = null;
+      this.detailFamiliesHitbox = null;
       this.detailInquiryHitboxes = [];
       const w = this.canvas.width;
     const h = this.canvas.height;
@@ -2853,6 +2860,7 @@ export class GalaxyRenderer {
     const closeH = 24;
     const closeX = w - pad - closeW;
     const closeY = pad + Math.floor(titleSize) + 8;
+    const familiesX = closeX - closeW - 8;
 
     if (this.detailViewTab === 'narrative' && this.isDetailQuestionTrailsEnabled()) {
       const nextInquiry = this.buildDetailInquiryTrails(galaxy, star)[0];
@@ -2863,7 +2871,7 @@ export class GalaxyRenderer {
         this.ctx.font = 'bold ' + phaseLabelSize + 'px ' + theme.effects.font;
         this.ctx.restore();
         const minChipX = Math.ceil(pad + titleW + 12);
-        const chipRight = Math.floor(closeX - 8);
+        const chipRight = Math.floor(familiesX - 8);
         const availableW = chipRight - minChipX;
         const targetW = Math.min(Math.floor(w * 0.34), 360);
         const chipW = Math.min(availableW, targetW);
@@ -2875,18 +2883,24 @@ export class GalaxyRenderer {
       }
     }
     this.detailCloseHitbox = { x: closeX, y: closeY, w: closeW, h: closeH };
-    this.ctx.save();
-    this.ctx.fillStyle = theme.colors.ui.tabInactiveBg;
-    this.ctx.fillRect(closeX, closeY, closeW, closeH);
-    this.ctx.strokeStyle = theme.colors.ui.tabActiveBorder;
-    this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(closeX, closeY, closeW, closeH);
-    this.ctx.fillStyle = theme.colors.ui.tabTextActive;
-    this.ctx.font = 'bold ' + Math.floor(11 * theme.effects.fontSizeMultiplier) + 'px ' + theme.effects.font;
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
-    this.ctx.fillText('BACK TO GALAXY', closeX + closeW / 2, closeY + closeH / 2);
-    this.ctx.restore();
+    this.detailFamiliesHitbox = { x: familiesX, y: closeY, w: closeW, h: closeH };
+    for (const button of [
+      { label: 'BACK TO GALAXY', x: closeX },
+      { label: 'FAMILIES', x: familiesX },
+    ]) {
+      this.ctx.save();
+      this.ctx.fillStyle = theme.colors.ui.tabInactiveBg;
+      this.ctx.fillRect(button.x, closeY, closeW, closeH);
+      this.ctx.strokeStyle = theme.colors.ui.tabActiveBorder;
+      this.ctx.lineWidth = 1;
+      this.ctx.strokeRect(button.x, closeY, closeW, closeH);
+      this.ctx.fillStyle = theme.colors.ui.tabTextActive;
+      this.ctx.font = 'bold ' + Math.floor(11 * theme.effects.fontSizeMultiplier) + 'px ' + theme.effects.font;
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.fillText(button.label, button.x + closeW / 2, closeY + closeH / 2);
+      this.ctx.restore();
+    }
 
     // Tabs (below title)
     const headerTabsVisible = this.areHeaderTabsVisible();

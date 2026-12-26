@@ -1,6 +1,6 @@
 # Plan: Families in the Game
 
-**Status:** Stages 1 to 3 done. Stage 4 is next.
+**Status:** Stages 1 to 4 done. Stage 5 is not yet scoped.
 **Prototype:** [prototypes/family-lines](./prototypes/family-lines/README.md)
 
 ## Goal
@@ -18,7 +18,7 @@ A **Families** tab in the Encyclopedia for the selected world, also reachable fr
 |---|---|
 | A world's state over time (ruler, dark age, learning, damage, loyalty, population, subjects) | Kept by the chronicle since stage 1 (`src/core/chronicle.ts`). |
 | A world's events | `star.history`, cut to the last 200, trade events included (`galaxy.ts`). The chronicle now keeps the ones families need. |
-| Family engine and written content | `src/core/families/`, since stage 2. Nothing shows it yet. |
+| Family engine and written content | `src/core/families/`, since stage 2. Shown in the Families tab since stage 4. |
 | A world's character | `Trait` and `GovernmentType`, recorded by the chronicle and used since stage 3. |
 | Personal names | `src/data/personal-names.ts`. |
 | Place to show it | The Encyclopedia is ordinary web page elements with tabs; the world view is drawn on canvas. |
@@ -67,6 +67,14 @@ Measured on a 120-star game at phase 1,500, over 30 worlds:
   typical world the share that are different questions rose from about a quarter to about two fifths.
   Each government has three questions and most traits only one, so more writing for traits is the
   next gain.
+
+## Stage 4: the screen
+The Families tab shows one house of the chosen world over 36 phases, with a card for the person
+picked and "What lasted" threads. A Families button in the star view opens it for that world.
+
+Seeing it on screen showed that the oldest story in a house was never lost: one had passed through
+41 generations. From the third generation on, a story now has one chance in four of not being
+passed down.
 
 ## Saving long games
 Families are meant to be followed for millennia, so saving must cope with that.

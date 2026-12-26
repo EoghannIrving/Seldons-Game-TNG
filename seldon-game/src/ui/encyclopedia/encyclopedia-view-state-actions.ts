@@ -11,6 +11,7 @@ export type EncyclopediaInteractionViewState = Pick<
   | 'demographicsMetric'
   | 'navigatorExpandedGroupIds'
   | 'scoredInvestigationCaseIds'
+  | 'families'
   | 'searchText'
   | 'timelineClusterId'
   | 'selectedChapterId'

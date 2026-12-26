@@ -103,7 +103,7 @@ Also still wanted: export a save to a file as a backup.
 ---
 
 ### Priority 3: Exploration With Families
-**Status:** IN PROGRESS (stages 1 to 3 of 5 done)
+**Status:** IN PROGRESS (stages 1 to 4 of 5 done)
 **Goal:** Wherever the player stops, there are families living through that world's history.
 
 The full design, stages and decisions are in [docs/FAMILIES_PLAN.md](./docs/FAMILIES_PLAN.md).
@@ -116,7 +116,7 @@ Stages:
 1. World chronicle: keep each world's state over time and save it. **Done.**
 2. Family engine and written content, deterministic, with the past never changing. **Done.**
 3. World traits and government make worlds differ, with more written dilemmas to cut repetition. **Done.**
-4. Families tab in the Encyclopedia.
+4. Families tab in the Encyclopedia. **Done.**
 5. "Why did this happen?": show the forces behind an event.
 
 Later: "What if", changing one thing and comparing the two histories.

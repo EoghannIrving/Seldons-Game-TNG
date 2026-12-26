@@ -12,6 +12,7 @@
     "test:all": "node tests/run-all.mjs --all",
     "test:chronicle": "tsx tests/chronicle-smoke.ts",
     "test:families": "tsx tests/families-smoke.ts",
+    "test:families-pane": "tsx tests/families-pane-smoke.ts",
     "test:save-split": "tsx tests/save-split-smoke.ts",
     "test:loss-limit": "tsx tests/loss-limit-smoke.ts",
     "test:encyclopedia-entry": "tsx tests/encyclopedia-entry-smoke.ts",

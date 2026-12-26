@@ -32,6 +32,7 @@ import { showTooltip, hideTooltip, showInfoTooltip, updateTooltipPosition } from
 import { useStore } from './store';
 import { EncyclopediaEventCache } from './ui/encyclopedia/encyclopedia-event-cache';
 import { eventMatchesCategory, mapEventTypeToEncyclopediaCategory } from './ui/encyclopedia/encyclopedia-event-categories';
+import { DEFAULT_FAMILIES_VIEW, familiesPaneData, mountFamiliesPane } from './ui/encyclopedia/encyclopedia-families-pane';
 import { buildEncyclopediaEventsPaneHtml } from './ui/encyclopedia/encyclopedia-events-pane';
 import { prepareEncyclopediaRenderData } from './ui/encyclopedia/encyclopedia-render-data';
 import {
@@ -233,6 +234,7 @@ const DEFAULT_ENCYCLOPEDIA_VIEW_STATE: EncyclopediaViewState = {
   selectedPhase: null,
   selectedChapterId: null,
   scoredInvestigationCaseIds: [],
+  families: DEFAULT_FAMILIES_VIEW,
 };
 
 let encyclopediaViewState: EncyclopediaViewState = { ...DEFAULT_ENCYCLOPEDIA_VIEW_STATE };
@@ -1848,7 +1850,9 @@ function processNotifications() {
 // phaseAdvanced=false (default): canvas-only repaint for smooth pan/zoom; skip DOM updates.
 function render(phaseAdvanced = true) {
   const startTime = performance.now();
-  renderer.render(galaxy);
+  // Outside split view the Encyclopedia hides the canvas, which then has no size to draw into.
+  const canvasHidden = currentViewMode === 'encyclopedia' && encyclopediaViewState.displayMode !== 'split';
+  if (!canvasHidden) renderer.render(galaxy);
   lastRenderTime = performance.now() - startTime;
   if (phaseAdvanced) {
     updateStats(galaxy.getStatistics(), galaxy, lastPhaseTime, lastRenderTime, renderer.getCamera());
@@ -1984,6 +1988,11 @@ canvas.addEventListener('click', (e) => {
     if (didCloseDetail) {
       renderer.setSelectedStar(null);
       render();
+      return;
+    }
+
+    if (renderer.checkDetailFamiliesClick(canvasX, canvasY)) {
+      openEncyclopedia({ activeTab: 'families', selectedStarId: renderer.getSelectedStar() });
       return;
     }
 
@@ -2483,6 +2492,21 @@ function renderEncyclopedia() {
       openEncyclopedia,
       returnToSimulationFromEncyclopedia,
     });
+
+    const familiesContainer = workspace.querySelector<HTMLElement>('#encyclopediaFamiliesPane');
+    if (familiesContainer) {
+      mountFamiliesPane(familiesContainer, {
+        data: familiesPaneData(galaxy.state, encyclopediaViewState.selectedStarId ?? simulationNavigationContext.selectedStarId),
+        view: encyclopediaViewState.families,
+        onViewChange: (families) => {
+          encyclopediaViewState = { ...encyclopediaViewState, families };
+        },
+        onWorldChange: (starId) => {
+          encyclopediaViewState = { ...encyclopediaViewState, selectedStarId: starId };
+          renderEncyclopedia();
+        },
+      });
+    }
 
     const demographicData = galaxy.getDemographicWindow(0, galaxy.state.phase);
     bindEncyclopediaDemographicsChartInteractions({

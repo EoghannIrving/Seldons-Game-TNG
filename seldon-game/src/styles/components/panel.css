@@ -1211,3 +1211,189 @@ body.encyclopedia-focus-mode .encyclopedia-content {
 }
 
 
+
+/* Families tab */
+.families-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #c4dcee;
+  font-size: 12px;
+}
+
+.families-pane h4,
+.families-pane h5 {
+  margin: 10px 0 4px;
+  color: #d4ecff;
+}
+
+.families-pane h4 {
+  margin-top: 0;
+  font-size: 15px;
+}
+
+.families-pane p {
+  margin: 4px 0;
+  line-height: 1.45;
+}
+
+.families-pane ul {
+  margin: 4px 0;
+  padding-left: 16px;
+  line-height: 1.45;
+}
+
+.families-toolbar,
+.families-houses,
+.families-threads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.families-pane .families-world {
+  width: auto;
+}
+
+.families-pane .encyclopedia-tab-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.families-span {
+  margin-left: auto;
+  color: #7fa5c1;
+}
+
+.families-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+}
+
+body.encyclopedia-split-mode .families-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.families-left,
+.families-card {
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid #223344;
+  background: rgba(8, 18, 30, 0.8);
+  padding: 8px;
+}
+
+.families-pane .encyclopedia-inline-link {
+  text-transform: none;
+}
+
+.families-chart {
+  display: block;
+  min-width: 560px;
+  width: 100%;
+  height: auto;
+  font-size: 12px;
+}
+
+.families-chart text {
+  fill: #c4dcee;
+}
+
+.families-band.ruled {
+  fill: #4a2f36;
+}
+
+.families-band.free {
+  fill: #1f4238;
+}
+
+.families-event line {
+  stroke: #5d7488;
+  stroke-dasharray: 2 4;
+}
+
+.families-event path {
+  fill: #c9a45c;
+}
+
+.families-life {
+  cursor: pointer;
+}
+
+.families-life.dimmed {
+  opacity: 0.3;
+}
+
+.families-row {
+  fill: transparent;
+}
+
+.families-life:hover .families-row,
+.families-life.selected .families-row {
+  fill: rgba(102, 163, 200, 0.18);
+}
+
+.families-bar {
+  fill: #6e96b4;
+}
+
+.families-life.side .families-bar {
+  fill: #46627a;
+}
+
+.families-life.carries .families-bar {
+  fill: #e0c070;
+}
+
+.families-choice {
+  fill: #ffffff;
+}
+
+.families-second {
+  fill: #0a1420;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.families-caught.ends {
+  fill: #5fc08a;
+}
+
+.families-caught.passes {
+  fill: #d97a70;
+}
+
+.families-legend,
+.families-meta,
+.families-why,
+.families-truth,
+.families-card li span,
+.families-events span {
+  color: #7fa5c1;
+}
+
+.families-did,
+.families-thread-name {
+  color: #ffffff;
+}
+
+.families-thread-name {
+  font-style: italic;
+}
+
+.families-thread {
+  border-left: 2px solid #e0c070;
+  padding-left: 8px;
+}
+
+.families-events {
+  list-style: none;
+  padding-left: 0;
+}
