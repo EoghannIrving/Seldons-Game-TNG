@@ -13,9 +13,15 @@ This document tracks the technical evolution, design decisions, and implementati
 
 **Active planning source:** `ROADMAP.md`
 
-**Next work:** Exploration with families (see `ROADMAP.md`). A prototype is in `docs/prototypes/family-lines/`; none of it is in the game yet. This document should record those only after implementation.
+**Next work:** Exploration with families (see `ROADMAP.md` and `docs/FAMILIES_PLAN.md`). The world chronicle is built; families are not in the game yet. This document should record those only after implementation.
 
 ### Updates
+Update (2026-12-25), world chronicle (families stage 1):
+- `src/core/chronicle.ts` records, for each world, what changed each phase: ruler, subjects, dark age, government, learning, damage, loyalty, population and the events families react to. The simulation never reads it.
+- Values are written only when they move by a set step (learning 5, damage 0.15, loyalty 0.3, population 10%).
+- It is saved with the game, is not trimmed with star history, and is cut back on timeline rewind. Saves made without it start recording when next advanced.
+- Measured on a 120-star game (seed 5): 0.9 MB at phase 500 and 2.6 MB at phase 2,000, beside a save of 7.5 MB and 11.6 MB.
+
 Update (2026-12-24), version 0.10.0:
 - Rise-Fall Balance:
   - Empires form more readily: the independence threshold fell from 0.10 to 0.05 and pre-hegemon revolt pressure is scaled by 0.7.

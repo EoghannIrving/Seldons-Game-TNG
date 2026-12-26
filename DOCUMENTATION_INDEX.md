@@ -64,7 +64,7 @@ This index helps you navigate the documentation for Seldon's Game TNG. It is nav
 
 ### docs/FAMILIES_PLAN.md
 **Purpose:** Design and stages for putting families into the game
-**Status:** Agreed, not started
+**Status:** Stage 1 done
 
 ### docs/prototypes/family-lines/
 **Purpose:** Clickable prototype of family lines living through one world's history

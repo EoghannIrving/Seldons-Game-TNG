@@ -92,7 +92,7 @@ Acceptance checks:
 - `npm.cmd run build`, `npm.cmd run test:empire-lifecycle`, `npm.cmd run test:rise-fall:baseline`, `npm.cmd run test:rise-fall:scenarios`, `npm.cmd run test:determinism`, `npm.cmd run diag:rise-fall`, and `npm.cmd run diag:rise-fall:scenarios` pass.
 
 ### Priority 3: Exploration With Families
-**Status:** PLANNED (plan agreed)
+**Status:** IN PROGRESS (stage 1 of 5 done)
 **Goal:** Wherever the player stops, there are families living through that world's history.
 
 The full design, stages and decisions are in [docs/FAMILIES_PLAN.md](./docs/FAMILIES_PLAN.md).
@@ -102,7 +102,7 @@ temperament deciding choices, a later moment in each life, things handed down wh
 and choices forced by events, living conditions or private trouble.
 
 Stages:
-1. World chronicle: keep each world's state over time and save it.
+1. World chronicle: keep each world's state over time and save it. **Done.**
 2. Family engine and written content, deterministic, with the past never changing.
 3. World traits and government make worlds differ.
 4. Families tab in the Encyclopedia.

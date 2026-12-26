@@ -5,6 +5,7 @@
  */
 
 import { allowLoss, trackDominance } from './loss-limit';
+import { chronicleBefore, recordChronicle } from './chronicle';
 import {
   Star,
   GalaxyConfig,
@@ -729,6 +730,9 @@ export class Galaxy {
     // 14. Phase 8: Record Demographics
     this.recordDemographics();
 
+    // 14b. Record what changed on each world, while this phase's events are current
+    recordChronicle(this.state);
+
     // 15. Increment phase
     this.state.phase++;
 
@@ -1032,6 +1036,8 @@ export class Galaxy {
       dynastySuccessionRecords: snapshot.dynastySuccessionRecords ? JSON.parse(JSON.stringify(snapshot.dynastySuccessionRecords)) : [],
       dynastySuccessionArchiveByStar: snapshot.dynastySuccessionArchiveByStar ? JSON.parse(JSON.stringify(snapshot.dynastySuccessionArchiveByStar)) : {},
       dynastySuccessionArchiveVersion: snapshot.dynastySuccessionArchiveVersion || Galaxy.SUCCESSION_ARCHIVE_VERSION,
+      // Snapshots do not carry the chronicle (it only grows), so cut the current one back.
+      chronicle: chronicleBefore(this.state.chronicle ?? {}, snapshot.phase),
       phaseConquestLog: snapshot.phaseConquestLog ? JSON.parse(JSON.stringify(snapshot.phaseConquestLog)) : [],
       eventRngState: snapshot.eventRngState,
       governmentHistory: snapshot.governmentHistory

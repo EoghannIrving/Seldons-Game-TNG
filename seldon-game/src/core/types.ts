@@ -641,6 +641,8 @@ export interface Region {
   starIds: string[];
 }
 
+import type { Chronicle } from './chronicle';
+
 // Galaxy state
 export interface GalaxyState {
   config: GalaxyConfig;
@@ -681,6 +683,10 @@ export interface GalaxyState {
   // Phase 6: Structured conquest log — one entry per ruler change per phase.
   // Populated by applyConquestTransition() and checkRevolutionConditions().
   phaseConquestLog: ConquestRecord[];
+
+  // What each world was like over time (see chronicle.ts). Unset until the first
+  // phase runs, including the first one after loading a save made without it.
+  chronicle?: Chronicle;
 
   // Position of the galactic event random generator, so that a loaded or
   // rewound game continues the same sequence. Unset until the first phase runs.

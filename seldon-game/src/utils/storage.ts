@@ -5,6 +5,7 @@
 
 import { DemographicSeries, GalaxyState } from '../core/types';
 import { normalizeDemographicsData } from '../core/demographics-series';
+import type { Chronicle } from '../core/chronicle';
 import { assignGovernmentType, deriveInitialIdeology } from '../core/government';
 
 export interface SaveDataV1 {
@@ -35,6 +36,7 @@ export interface SerializedGalaxyState {
   dynastySuccessionArchiveVersion?: number;
   phaseConquestLog?: any[];
   eventRngState?: number;
+  chronicle?: Chronicle;
   // Phase 10: Government history
   governmentHistory?: Array<[string, any[]]>;
 }
@@ -61,6 +63,7 @@ export function serializeGalaxyState(state: GalaxyState): SerializedGalaxyState 
     dynastySuccessionArchiveVersion: state.dynastySuccessionArchiveVersion || 1,
     phaseConquestLog: state.phaseConquestLog || [],
     eventRngState: state.eventRngState,
+    chronicle: state.chronicle,
     governmentHistory: Array.from(state.governmentHistory?.entries() || []),
   };
 }
@@ -208,6 +211,7 @@ export function deserializeSerializedGalaxyState(data: SerializedGalaxyState): G
     dynastySuccessionArchiveVersion: data.dynastySuccessionArchiveVersion || 1,
     phaseConquestLog: data.phaseConquestLog || [],
     eventRngState: data.eventRngState,
+    chronicle: data.chronicle,
     governmentHistory: new Map(data.governmentHistory || []),
   };
 }

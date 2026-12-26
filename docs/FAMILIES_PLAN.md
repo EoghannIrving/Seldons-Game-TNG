@@ -1,6 +1,6 @@
 # Plan: Families in the Game
 
-**Status:** Agreed, not started. No game code has changed.
+**Status:** Stage 1 done. Stage 2 is next.
 **Prototype:** [prototypes/family-lines](./prototypes/family-lines/README.md)
 
 ## Goal
@@ -16,8 +16,8 @@ A **Families** tab in the Encyclopedia for the selected world, also reachable fr
 ## What the game has and lacks
 | Need | Today |
 |---|---|
-| A world's state over time (ruler, dark age, learning, damage, loyalty, population, subjects) | Not kept. Demographics are galaxy-wide. |
-| A world's events | `star.history`, cut to the last 200, trade events included (`galaxy.ts`). |
+| A world's state over time (ruler, dark age, learning, damage, loyalty, population, subjects) | Kept by the chronicle since stage 1 (`src/core/chronicle.ts`). |
+| A world's events | `star.history`, cut to the last 200, trade events included (`galaxy.ts`). The chronicle now keeps the ones families need. |
 | A world's character | `Trait` and `GovernmentType` exist and the prototype ignores them. |
 | Personal names | `src/data/personal-names.ts`. |
 | Place to show it | The Encyclopedia is ordinary web page elements with tabs; the world view is drawn on canvas. |
