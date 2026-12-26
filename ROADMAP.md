@@ -91,6 +91,17 @@ Acceptance checks:
 - Churn-heavy runs are flagged separately from healthy rise-fall cycles.
 - `npm.cmd run build`, `npm.cmd run test:empire-lifecycle`, `npm.cmd run test:rise-fall:baseline`, `npm.cmd run test:rise-fall:scenarios`, `npm.cmd run test:determinism`, `npm.cmd run diag:rise-fall`, and `npm.cmd run diag:rise-fall:scenarios` pass.
 
+### Priority 2b: Saving Very Long Games
+**Status:** Steps 1 and 2 of 3 done
+
+1. Stop the failing localStorage copies and overlapping saves. **Done.**
+2. Split the present from the past, for saves and rewind. **Done.**
+3. When needed: load blocks of the past only when looked at, and show history older than the last 200 events per world.
+
+Also still wanted: export a save to a file as a backup.
+
+---
+
 ### Priority 3: Exploration With Families
 **Status:** IN PROGRESS (stage 1 of 5 done)
 **Goal:** Wherever the player stops, there are families living through that world's history.

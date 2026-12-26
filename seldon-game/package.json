@@ -11,6 +11,7 @@
     "test": "node tests/run-all.mjs",
     "test:all": "node tests/run-all.mjs --all",
     "test:chronicle": "tsx tests/chronicle-smoke.ts",
+    "test:save-split": "tsx tests/save-split-smoke.ts",
     "test:loss-limit": "tsx tests/loss-limit-smoke.ts",
     "test:encyclopedia-entry": "tsx tests/encyclopedia-entry-smoke.ts",
     "test:encyclopedia-narrative-mode": "tsx tests/encyclopedia-narrative-mode-smoke.ts",

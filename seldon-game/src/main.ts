@@ -21,6 +21,7 @@ import {
   selectNarrativeSupportEvents,
 } from './core/narrative-support';
 import { createDefaultSaveRepository, DEFAULT_GAME_ID } from './utils/save-repository-v2';
+import { SaveScheduler } from './utils/save-scheduler';
 import { ArchiveWorkerClient } from './utils/archive-worker-client';
 import { EncyclopediaEntry } from './core/encyclopedia';
 import { SaveIntegrityReport } from './utils/storage-v2';
@@ -472,7 +473,9 @@ async function main() {
   try {
     await hydrateGalaxyFromSave();
   } catch (error) {
+    savingBlocked = true;
     console.warn('Failed to hydrate save; continuing with new galaxy:', error);
+    showNotification('Your saved game could not be read. It has been left alone and nothing will be saved until you start a new galaxy.', 'danger');
   }
 
   // Perform the initial render to show the starting state.
@@ -617,10 +620,7 @@ function advancePhase_new() {
   galaxy.advancePhase();
   lastPhaseTime = performance.now() - startTime;
 
-  // Persist every 10 phases to avoid perf hit
-  if (galaxy.state.phase % 10 === 0) {
-    void persistGameState();
-  }
+  saveScheduler.markDirty();
 
   updateScrubber();
   updatePhaseMarkers(); // Keep markers fresh
@@ -628,6 +628,7 @@ function advancePhase_new() {
 
 function gameLoop_new(timestamp: number) {
   try {
+    saveScheduler.tick();
     let phaseAdvanced = false;
     if (useStore.getState().isPlaying) {
       const msPerPhase = SPEEDS[currentSpeedIndex] ?? 1000;
@@ -659,7 +660,17 @@ function gameLoop_new(timestamp: number) {
 // Game loop for auto-advance and animation
 let renderFailed = false;
 
+/** Set when a saved game could not be read, so that it is not written over. */
+let savingBlocked = false;
+
+const SAVE_INTERVAL_MS = 5000;
+const saveScheduler = new SaveScheduler(persistGameState, SAVE_INTERVAL_MS);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') void saveScheduler.flush();
+});
+
 async function persistGameState(): Promise<void> {
+  if (savingBlocked) return;
   try {
     await saveRepository.savePlayableState(
       DEFAULT_GAME_ID,
@@ -946,7 +957,9 @@ async function recreateGalaxy(mode: GalaxyRecreateMode): Promise<void> {
     narrativeSupportSelectionCache.clear();
 
     applyTheme(selectedTheme);
+    await saveScheduler.flush();
     await saveRepository.deleteSave(DEFAULT_GAME_ID);
+    savingBlocked = false;
     await persistGameState();
 
     if (currentViewMode === 'encyclopedia') {

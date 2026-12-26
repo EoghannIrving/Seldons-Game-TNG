@@ -8,6 +8,8 @@ import { EventType, GalaxyState } from '../core/types';
 import { EncyclopediaEntry } from '../core/encyclopedia';
 import { SerializedGalaxyState } from './storage';
 
+import type { BlockKey, SaveBlock } from './save-blocks';
+
 export const SAVE_SCHEMA_V2 = 2 as const;
 
 export interface SaveManifestV2 {
@@ -31,6 +33,14 @@ export interface GameSaveV2 {
   rngState: number;
   galaxyState: SerializedGalaxyState;
   uiState?: Record<string, unknown>;
+  /** Set when the past is stored apart in blocks; galaxyState is then only the present. */
+  blocks?: BlockKey[];
+}
+
+export interface SplitWrite {
+  manifest: SaveManifestV2;
+  save: GameSaveV2;
+  blocks: SaveBlock[];
 }
 
 export interface ArchiveEventRecord {
@@ -104,6 +114,14 @@ export interface ArchiveStorageAdapter {
     ref: string
   ): Promise<SaveIntegrityRecord | null>;
   deleteSave(gameId: string): Promise<void>;
+
+  /**
+   * Stores that can hold a split save. `build` is called once the store is ready, and its
+   * result is copied before anything else can run, so the save is of a single moment.
+   * Everything is written together or not at all.
+   */
+  writeSplitSave?(build: () => SplitWrite): Promise<void>;
+  readBlocks?(gameId: string, keys: BlockKey[]): Promise<SaveBlock[]>;
 }
 
 export interface SaveMigrationResult {

@@ -218,28 +218,6 @@ export function deserializeSerializedGalaxyState(data: SerializedGalaxyState): G
 
 export class StorageManager {
   private readonly STORAGE_KEY = 'seldons-game-save';
-  private readonly VERSION = '0.8.0'; // Compact demographics storage
-
-  /**
-   * Save galaxy state to localStorage
-   */
-  save(galaxyState: GalaxyState): boolean {
-    try {
-      const saveData: SaveDataV1 = {
-        version: this.VERSION,
-        savedAt: new Date().toISOString(),
-        galaxyState: serializeGalaxyState(galaxyState),
-      };
-
-      const json = JSON.stringify(saveData);
-      localStorage.setItem(this.STORAGE_KEY, json);
-      console.log('✅ Game saved successfully');
-      return true;
-    } catch (error) {
-      console.error('❌ Failed to save:', error);
-      return false;
-    }
-  }
 
   /**
    * Load galaxy state from localStorage
@@ -248,12 +226,6 @@ export class StorageManager {
     try {
       const saveData = this.loadSaveData();
       if (!saveData) return null;
-
-      // Version compatibility check
-      if (saveData.version !== this.VERSION) {
-        console.warn('Save data version mismatch:', saveData.version, 'vs', this.VERSION);
-        // Could implement migration here
-      }
 
       console.log('✅ Game loaded from', saveData.savedAt);
       return saveData.galaxyState;

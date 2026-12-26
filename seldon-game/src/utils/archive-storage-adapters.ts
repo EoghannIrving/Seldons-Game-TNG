@@ -5,7 +5,9 @@ import {
   GameSaveV2,
   SaveIntegrityRecord,
   SaveManifestV2,
+  SplitWrite,
 } from './storage-v2';
+import { BlockKey, SaveBlock } from './save-blocks';
 
 const V2_LOCAL_PREFIX = 'seldons-game-v2';
 
@@ -100,7 +102,7 @@ export class LocalStorageArchiveAdapter implements ArchiveStorageAdapter {
 }
 
 const DB_NAME = 'seldon_tng_archive_v2';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const STORE_MANIFEST = 'manifest';
 const STORE_GAME_SAVES = 'game_saves';
@@ -110,6 +112,7 @@ const STORE_EVENTS = 'events';
 const STORE_EVENT_INDEX = 'event_index';
 const STORE_NARRATIVE_CACHE = 'narrative_cache';
 const STORE_INTEGRITY = 'integrity';
+const STORE_BLOCKS = 'save_blocks';
 
 function requestAsPromise<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -167,6 +170,10 @@ function createStores(db: IDBDatabase): void {
   if (!db.objectStoreNames.contains(STORE_INTEGRITY)) {
     db.createObjectStore(STORE_INTEGRITY, { keyPath: ['gameId', 'kind', 'ref'] });
   }
+
+  if (!db.objectStoreNames.contains(STORE_BLOCKS)) {
+    db.createObjectStore(STORE_BLOCKS, { keyPath: ['gameId', 'kind', 'index'] });
+  }
 }
 
 export class IndexedDbArchiveAdapter implements ArchiveStorageAdapter {
@@ -223,6 +230,30 @@ export class IndexedDbArchiveAdapter implements ArchiveStorageAdapter {
     const tx = db.transaction(STORE_GAME_SAVES, 'readwrite');
     tx.objectStore(STORE_GAME_SAVES).put(save);
     await transactionDone(tx);
+  }
+
+  async writeSplitSave(build: () => SplitWrite): Promise<void> {
+    const db = await this.getDb();
+    const tx = db.transaction([STORE_MANIFEST, STORE_GAME_SAVES, STORE_BLOCKS], 'readwrite');
+    // No waiting between build() and the puts: each put copies its value at once.
+    const { manifest, save, blocks } = build();
+    tx.objectStore(STORE_MANIFEST).put(manifest);
+    tx.objectStore(STORE_GAME_SAVES).put(save);
+    for (const block of blocks) {
+      tx.objectStore(STORE_BLOCKS).put({ gameId: save.gameId, ...block });
+    }
+    await transactionDone(tx);
+  }
+
+  async readBlocks(gameId: string, keys: BlockKey[]): Promise<SaveBlock[]> {
+    const db = await this.getDb();
+    const tx = db.transaction(STORE_BLOCKS, 'readonly');
+    const store = tx.objectStore(STORE_BLOCKS);
+    const results = await Promise.all(
+      keys.map(([kind, index]) => requestAsPromise<SaveBlock | undefined>(store.get([gameId, kind, index])))
+    );
+    await transactionDone(tx);
+    return results.filter((block): block is SaveBlock => block !== undefined);
   }
 
   async appendArchiveChunk(chunk: ArchivePhaseChunk): Promise<void> {
@@ -297,9 +328,11 @@ export class IndexedDbArchiveAdapter implements ArchiveStorageAdapter {
 
   async deleteSave(gameId: string): Promise<void> {
     const db = await this.getDb();
-    const tx = db.transaction([STORE_MANIFEST, STORE_GAME_SAVES], 'readwrite');
+    const tx = db.transaction([STORE_MANIFEST, STORE_GAME_SAVES, STORE_BLOCKS], 'readwrite');
     tx.objectStore(STORE_MANIFEST).delete(gameId);
     tx.objectStore(STORE_GAME_SAVES).delete(gameId);
+    // Every block of this game: an empty array sorts after any block kind.
+    tx.objectStore(STORE_BLOCKS).delete(IDBKeyRange.bound([gameId], [gameId, []]));
     await transactionDone(tx);
   }
 }

@@ -63,6 +63,16 @@ import {
   normalizeDemographicsData,
 } from './demographics-series';
 
+/** Copy each world, sharing its history events, which are never edited. */
+function copyStars(stars: Map<string, Star>): Map<string, Star> {
+  return new Map(Array.from(stars, ([id, { history, ...rest }]) => [id, { ...JSON.parse(JSON.stringify(rest)), history: history.slice() } as Star]));
+}
+
+/** New lists holding the same records. */
+function copyArchive(archive: GalaxyState['dynastySuccessionArchiveByStar']): Record<string, DynastySuccessionRecord[]> {
+  return Object.fromEntries(Object.entries(archive ?? {}).map(([id, records]) => [id, records.slice()]));
+}
+
 export class Galaxy {
   private static readonly SUCCESSION_ARCHIVE_VERSION = 1;
   state: GalaxyState;
@@ -76,6 +86,7 @@ export class Galaxy {
   // Phase 3: History for playback
   public history: Map<number, GalaxyState> = new Map();
   private readonly SNAPSHOT_INTERVAL = 10;
+  private deadDynasts = new WeakMap<Dynast, Dynast>();
   private demographicsSeries: DemographicSeries = createEmptyDemographicSeries();
   
   // Phase 5: Notification Queue for UI
@@ -906,6 +917,17 @@ export class Galaxy {
     }
   }
 
+  /** A living ruler is copied each time; a dead one is copied once and then shared. */
+  private snapshotDynast(dynast: Dynast): Dynast {
+    if (dynast.deathPhase === undefined) return JSON.parse(JSON.stringify(dynast));
+    let copy = this.deadDynasts.get(dynast);
+    if (!copy || copy.deathPhase !== dynast.deathPhase) {
+      copy = JSON.parse(JSON.stringify(dynast)) as Dynast;
+      this.deadDynasts.set(dynast, copy);
+    }
+    return copy;
+  }
+
   /**
    * Save a snapshot of the current state
    */
@@ -915,12 +937,9 @@ export class Galaxy {
     try {
       this.ensureSuccessionArchiveInitialized();
 
-      // Create a deep copy of the stars map
-      const starsCopy = new Map();
-      for (const [id, star] of this.state.stars) {
-        // Deep clone the star object
-        starsCopy.set(id, JSON.parse(JSON.stringify(star)));
-      }
+      // Snapshots copy what can change and share what cannot: history events, succession
+      // records, relationships and dead rulers are never edited once written.
+      const starsCopy = copyStars(this.state.stars);
 
       const stateCopy: GalaxyState = {
         config: { ...this.state.config },
@@ -933,10 +952,10 @@ export class Galaxy {
         // Snapshot restore only needs a local anchor point for chart continuity.
         demographics: getLatestDemographicSnapshots(this.ensureDemographicsSeries(), 1),
         dynasties: new Map(Array.from(this.state.dynasties.entries()).map(([id, dynasty]) => [id, JSON.parse(JSON.stringify(dynasty))])),
-        dynasts: new Map(Array.from(this.state.dynasts.entries()).map(([id, dynast]) => [id, JSON.parse(JSON.stringify(dynast))])),
-        dynasticRelationships: this.state.dynasticRelationships ? JSON.parse(JSON.stringify(this.state.dynasticRelationships)) : [],
-        dynastySuccessionRecords: this.state.dynastySuccessionRecords ? JSON.parse(JSON.stringify(this.state.dynastySuccessionRecords)) : [],
-        dynastySuccessionArchiveByStar: this.state.dynastySuccessionArchiveByStar ? JSON.parse(JSON.stringify(this.state.dynastySuccessionArchiveByStar)) : {},
+        dynasts: new Map(Array.from(this.state.dynasts.entries()).map(([id, dynast]) => [id, this.snapshotDynast(dynast)])),
+        dynasticRelationships: (this.state.dynasticRelationships ?? []).slice(),
+        dynastySuccessionRecords: (this.state.dynastySuccessionRecords ?? []).slice(),
+        dynastySuccessionArchiveByStar: copyArchive(this.state.dynastySuccessionArchiveByStar),
         dynastySuccessionArchiveVersion: this.state.dynastySuccessionArchiveVersion || Galaxy.SUCCESSION_ARCHIVE_VERSION,
         phaseConquestLog: this.state.phaseConquestLog ? JSON.parse(JSON.stringify(this.state.phaseConquestLog)) : [],
         eventRngState: this.state.eventRngState,
@@ -1012,10 +1031,7 @@ export class Galaxy {
 
     // Restore state
     // Deep clone again to prevent modifying the snapshot
-    const starsCopy = new Map();
-    for (const [id, star] of snapshot.stars) {
-      starsCopy.set(id, JSON.parse(JSON.stringify(star)));
-    }
+    const starsCopy = copyStars(snapshot.stars);
 
     this.state = {
       config: { ...snapshot.config },
@@ -1032,9 +1048,9 @@ export class Galaxy {
       dynasts: snapshot.dynasts
         ? new Map(Array.from(snapshot.dynasts.entries()).map(([id, dynast]) => [id, JSON.parse(JSON.stringify(dynast))]))
         : new Map(),
-      dynasticRelationships: snapshot.dynasticRelationships ? JSON.parse(JSON.stringify(snapshot.dynasticRelationships)) : [],
-      dynastySuccessionRecords: snapshot.dynastySuccessionRecords ? JSON.parse(JSON.stringify(snapshot.dynastySuccessionRecords)) : [],
-      dynastySuccessionArchiveByStar: snapshot.dynastySuccessionArchiveByStar ? JSON.parse(JSON.stringify(snapshot.dynastySuccessionArchiveByStar)) : {},
+      dynasticRelationships: (snapshot.dynasticRelationships ?? []).slice(),
+      dynastySuccessionRecords: (snapshot.dynastySuccessionRecords ?? []).slice(),
+      dynastySuccessionArchiveByStar: copyArchive(snapshot.dynastySuccessionArchiveByStar),
       dynastySuccessionArchiveVersion: snapshot.dynastySuccessionArchiveVersion || Galaxy.SUCCESSION_ARCHIVE_VERSION,
       // Snapshots do not carry the chronicle (it only grows), so cut the current one back.
       chronicle: chronicleBefore(this.state.chronicle ?? {}, snapshot.phase),

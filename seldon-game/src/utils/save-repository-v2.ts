@@ -19,12 +19,9 @@ import {
 import { IndexedDbArchiveAdapter, LocalStorageArchiveAdapter } from './archive-storage-adapters';
 import { EncyclopediaEntry } from '../core/encyclopedia';
 import { ArchiveQueryEngine } from '../core/archive-query';
+import { BLOCK_PHASES, BlockKey, blockId, joinState, PresentState, splitState } from './save-blocks';
 
 export const DEFAULT_GAME_ID = 'primary';
-
-export interface SaveRepositoryOptions {
-  dualWriteLegacyV1?: boolean;
-}
 
 function hashString(input: string): string {
   let hash = 2166136261;
@@ -37,25 +34,28 @@ function hashString(input: string): string {
 
 export class SaveRepositoryV2Impl implements SaveRepositoryV2 {
   private readonly legacyStorage = new StorageManager();
-  private readonly options: SaveRepositoryOptions;
+  /** Blocks known to be on disk in their final form, so they are not written again. */
+  private readonly finished = new Set<string>();
+  /** Every block that belongs to the current save. */
+  private readonly listed = new Map<string, BlockKey>();
+  private savedPhase = 0;
+  private oldCopiesRemoved = false;
 
   constructor(
     private readonly primaryAdapter: ArchiveStorageAdapter,
-    private readonly fallbackAdapter: ArchiveStorageAdapter,
-    options?: SaveRepositoryOptions
-  ) {
-    this.options = {
-      dualWriteLegacyV1: true,
-      ...options,
-    };
-  }
+    private readonly fallbackAdapter: ArchiveStorageAdapter
+  ) {}
 
+  /**
+   * Returns null when there is no save. A save that exists but cannot be read throws,
+   * so that the caller does not replace it with a new game.
+   */
   async loadPlayableState(gameId: string): Promise<GalaxyState | null> {
-    const v2Save = await this.readV2Save(gameId);
+    const primarySave = await this.primaryAdapter.readGameSave(gameId);
+    if (primarySave) return this.restore(primarySave);
 
-    if (v2Save) {
-      return deserializeSerializedGalaxyState(v2Save.galaxyState);
-    }
+    const fallbackSave = await this.safeReadGameSave(this.fallbackAdapter, gameId);
+    if (fallbackSave) return this.restore(fallbackSave);
 
     try {
       await this.migrateFromLegacy(gameId);
@@ -63,13 +63,27 @@ export class SaveRepositoryV2Impl implements SaveRepositoryV2 {
       console.warn('Legacy migration failed, continuing with v1 load:', error);
     }
 
-    const migratedV2Save = await this.readV2Save(gameId);
-    if (migratedV2Save) {
-      return deserializeSerializedGalaxyState(migratedV2Save.galaxyState);
-    }
+    const migratedSave = await this.readV2Save(gameId);
+    if (migratedSave) return this.restore(migratedSave);
 
     const legacyState = this.legacyStorage.load();
     return legacyState ? this.legacyStorage.deserializeGalaxyState(legacyState) : null;
+  }
+
+  private async restore(save: GameSaveV2): Promise<GalaxyState> {
+    if (!save.blocks) return deserializeSerializedGalaxyState(save.galaxyState);
+
+    const blocks = (await this.primaryAdapter.readBlocks?.(save.gameId, save.blocks)) ?? [];
+    if (blocks.length !== save.blocks.length) {
+      throw new Error(`Save is incomplete: ${blocks.length} of ${save.blocks.length} blocks found`);
+    }
+    this.forgetBlocks();
+    for (const block of blocks) {
+      this.listed.set(blockId(block.kind, block.index), [block.kind, block.index]);
+      if (block.final) this.finished.add(blockId(block.kind, block.index));
+    }
+    this.savedPhase = save.currentPhase;
+    return deserializeSerializedGalaxyState(joinState(save.galaxyState as PresentState, blocks));
   }
 
   async savePlayableState(
@@ -77,27 +91,61 @@ export class SaveRepositoryV2Impl implements SaveRepositoryV2 {
     galaxyState: GalaxyState,
     rngState: number
   ): Promise<SaveManifestV2> {
-    const manifest = await this.buildManifest(gameId, galaxyState);
-    const save: GameSaveV2 = {
-      schemaVersion: SAVE_SCHEMA_V2,
-      gameId,
-      currentPhase: galaxyState.phase,
-      rngState,
-      galaxyState: serializeGalaxyState(galaxyState),
-    };
+    const base = await this.buildManifest(gameId, galaxyState);
+    const header = () => ({ schemaVersion: SAVE_SCHEMA_V2, gameId, currentPhase: galaxyState.phase, rngState });
 
-    await this.primaryAdapter.writeManifest(manifest);
-    await this.primaryAdapter.writeGameSave(save);
-
-    // Keep lightweight fallback copy until migration rollout is complete.
-    await this.fallbackAdapter.writeManifest({ ...manifest, storageEngine: this.fallbackAdapter.id });
-    await this.fallbackAdapter.writeGameSave(save);
-
-    if (this.options.dualWriteLegacyV1) {
-      this.legacyStorage.save(galaxyState);
+    if (!this.primaryAdapter.writeSplitSave) {
+      // Only reached without IndexedDB: one whole copy in the small store.
+      const manifest = { ...base, currentPhase: galaxyState.phase };
+      await this.primaryAdapter.writeManifest(manifest);
+      await this.primaryAdapter.writeGameSave({ ...header(), galaxyState: serializeGalaxyState(galaxyState) });
+      return manifest;
     }
 
+    let manifest = base;
+    let nowFinished: string[] = [];
+    await this.primaryAdapter.writeSplitSave(() => {
+      // After a rewind, everything from the new phase on is about to be replayed.
+      if (galaxyState.phase < this.savedPhase) this.forgetFrom(galaxyState.phase);
+      const { present, blocks } = splitState(serializeGalaxyState(galaxyState));
+      const changed = blocks.filter((block) => !this.finished.has(blockId(block.kind, block.index)));
+      for (const block of blocks) this.listed.set(blockId(block.kind, block.index), [block.kind, block.index]);
+      nowFinished = changed.filter((block) => block.final).map((block) => blockId(block.kind, block.index));
+      manifest = { ...base, currentPhase: galaxyState.phase };
+      this.savedPhase = galaxyState.phase;
+      return {
+        manifest,
+        save: { ...header(), galaxyState: present, blocks: [...this.listed.values()] },
+        blocks: changed,
+      };
+    });
+    nowFinished.forEach((id) => this.finished.add(id));
+    await this.removeOldCopies(gameId);
+
     return manifest;
+  }
+
+  /** Earlier versions kept whole copies in localStorage; a stale one must not be loaded later. */
+  private async removeOldCopies(gameId: string): Promise<void> {
+    if (this.oldCopiesRemoved || this.primaryAdapter === this.fallbackAdapter) return;
+    await this.fallbackAdapter.deleteSave(gameId);
+    this.legacyStorage.deleteSave();
+    this.oldCopiesRemoved = true;
+  }
+
+  private forgetBlocks(): void {
+    this.finished.clear();
+    this.listed.clear();
+    this.savedPhase = 0;
+  }
+
+  private forgetFrom(phase: number): void {
+    const first = Math.floor(phase / BLOCK_PHASES);
+    for (const [id, [kind, index]] of this.listed) {
+      if (kind !== 'dynasts' && index < first) continue;
+      this.listed.delete(id);
+      this.finished.delete(id);
+    }
   }
 
   async migrateFromLegacy(gameId: string): Promise<SaveMigrationResult | null> {
@@ -144,7 +192,7 @@ export class SaveRepositoryV2Impl implements SaveRepositoryV2 {
       checksum: checkpointChecksum,
     };
 
-    const adapters = this.getWriteAdapters();
+    const adapters = [this.primaryAdapter];
     try {
       for (const adapter of adapters) {
         await adapter.writeManifest({
@@ -218,6 +266,7 @@ export class SaveRepositoryV2Impl implements SaveRepositoryV2 {
     await this.primaryAdapter.deleteSave(gameId);
     await this.fallbackAdapter.deleteSave(gameId);
     this.legacyStorage.deleteSave();
+    this.forgetBlocks();
   }
 
   async queryEvents(
@@ -256,6 +305,15 @@ export class SaveRepositoryV2Impl implements SaveRepositoryV2 {
         overallOk: checks.every((c) => c.ok),
         checks,
       };
+    }
+
+    if (save.blocks) {
+      const found = (await this.primaryAdapter.readBlocks?.(gameId, save.blocks))?.length ?? 0;
+      checks.push({
+        name: 'Past blocks present',
+        ok: found === save.blocks.length,
+        details: `${found} of ${save.blocks.length}`,
+      });
     }
 
     checks.push({
@@ -432,13 +490,6 @@ export class SaveRepositoryV2Impl implements SaveRepositoryV2 {
       console.warn(`Failed to read integrity from adapter ${adapter.id}:`, error);
       return null;
     }
-  }
-
-  private getWriteAdapters(): ArchiveStorageAdapter[] {
-    if (this.primaryAdapter === this.fallbackAdapter) {
-      return [this.primaryAdapter];
-    }
-    return [this.primaryAdapter, this.fallbackAdapter];
   }
 
   private assertMigrationParity(

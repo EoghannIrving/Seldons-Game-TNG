@@ -3,7 +3,7 @@ import { GalaxyConfig, GalaxyShape, GalaxyState } from '../src/core/types';
 import { getDemographicsCount } from '../src/core/demographics-series';
 import { LocalStorageArchiveAdapter } from '../src/utils/archive-storage-adapters';
 import { DEFAULT_GAME_ID, SaveRepositoryV2Impl } from '../src/utils/save-repository-v2';
-import { StorageManager } from '../src/utils/storage';
+import { serializeGalaxyState } from '../src/utils/storage';
 
 class MemoryStorage implements Storage {
   private data = new Map<string, string>();
@@ -137,12 +137,15 @@ async function runCase(testCase: DeterminismCase): Promise<void> {
   const legacyRun = new Galaxy(config);
   advance(legacyRun, testCase.phaseCount);
   const legacyHash = hashState(legacyRun.state);
-  const legacyStorage = new StorageManager();
-  const saved = legacyStorage.save(legacyRun.state);
-  assert(saved, 'Failed to create legacy v1 save state');
+  // A save as the first version of the game wrote it.
+  storage.setItem('seldons-game-save', JSON.stringify({
+    version: '0.8.0',
+    savedAt: new Date().toISOString(),
+    galaxyState: serializeGalaxyState(legacyRun.state),
+  }));
 
   const adapter = new LocalStorageArchiveAdapter();
-  const repository = new SaveRepositoryV2Impl(adapter, adapter, { dualWriteLegacyV1: false });
+  const repository = new SaveRepositoryV2Impl(adapter, adapter);
   const loaded = await repository.loadPlayableState(DEFAULT_GAME_ID);
   assert(loaded !== null, 'Expected repository to load migrated state');
   assert(loaded.phase === testCase.phaseCount, 'Migrated save phase mismatch');

@@ -16,6 +16,15 @@ This document tracks the technical evolution, design decisions, and implementati
 **Next work:** Exploration with families (see `ROADMAP.md` and `docs/FAMILIES_PLAN.md`). The world chronicle is built; families are not in the game yet. This document should record those only after implementation.
 
 ### Updates
+Update (2026-12-25), saving long games:
+- Fault fixed: every save also wrote whole copies to localStorage, which failed with a quota error from the first 100 phases of a default game.
+- A save is now split into the present and blocks of the past (100 phases each, or 500 rulers), written together in one IndexedDB transaction. Finished blocks are not rewritten (`src/utils/save-blocks.ts`). localStorage is used only where IndexedDB is unavailable.
+- The blocks keep history events that have been trimmed from memory. Nothing shows them yet.
+- Saves happen at most every 5 seconds, never overlap, and also when the tab is hidden (`src/utils/save-scheduler.ts`).
+- If a saved game cannot be read, it is no longer overwritten by a new one.
+- Rewind snapshots share history, succession records and dead rulers instead of copying them.
+- Older saves load and convert on their next save. A game saved by this version cannot be opened by an earlier one.
+
 Update (2026-12-25), world chronicle (families stage 1):
 - `src/core/chronicle.ts` records, for each world, what changed each phase: ruler, subjects, dark age, government, learning, damage, loyalty, population and the events families react to. The simulation never reads it.
 - Values are written only when they move by a set step (learning 5, damage 0.15, loyalty 0.3, population 10%).

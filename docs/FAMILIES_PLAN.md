@@ -56,6 +56,19 @@ Each ends with a passing build and tests, and updated documents.
 | 4 | Families tab | You can open any world and follow a thread |
 | 5 | "Why did this happen?": link a life's event to the forces behind it | Scoped after stage 4 |
 
+## Saving long games
+Families are meant to be followed for millennia, so saving must cope with that.
+
+| Step | Work | State |
+|---|---|---|
+| A | Stop the failing localStorage copies; never overlap saves; do not overwrite an unreadable save | Done |
+| B | Save the present each time and the past in blocks written once; light rewind snapshots | Done |
+| C | Load past blocks only when looked at, and show events older than the last 200 per world | Not started |
+
+The limit of 200 is events per world, not turns. The simulation reads that list, so it stays; the
+blocks keep the older events. Showing them needs step C. Everything is still loaded into memory, so
+C is also what will bound memory in the longest games.
+
 ## Risks
 - **Sameness across worlds.** There are twelve condition dilemmas. Stage 3 helps; only more writing
   fully solves it.
