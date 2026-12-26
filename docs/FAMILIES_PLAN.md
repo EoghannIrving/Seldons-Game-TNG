@@ -1,6 +1,6 @@
 # Plan: Families in the Game
 
-**Status:** Stage 1 done. Stage 2 is next.
+**Status:** Stages 1 and 2 done. Stage 3 is next.
 **Prototype:** [prototypes/family-lines](./prototypes/family-lines/README.md)
 
 ## Goal
@@ -18,6 +18,7 @@ A **Families** tab in the Encyclopedia for the selected world, also reachable fr
 |---|---|
 | A world's state over time (ruler, dark age, learning, damage, loyalty, population, subjects) | Kept by the chronicle since stage 1 (`src/core/chronicle.ts`). |
 | A world's events | `star.history`, cut to the last 200, trade events included (`galaxy.ts`). The chronicle now keeps the ones families need. |
+| Family engine and written content | `src/core/families/`, since stage 2. Nothing shows it yet. |
 | A world's character | `Trait` and `GovernmentType` exist and the prototype ignores them. |
 | Personal names | `src/data/personal-names.ts`. |
 | Place to show it | The Encyclopedia is ordinary web page elements with tabs; the world view is drawn on canvas. |
@@ -36,7 +37,8 @@ not trimmed with `star.history`.
   the family, and decides only from what had happened by that moment. The prototype fails this: it
   uses one random sequence and knows the whole period at once.
 - **Continuous houses.** A few houses per world, running from the start of the game, with at most
-  two children carried on per generation. The screen shows a stretch of about 250 years at a time.
+  two children in a generation: one carries the line on, the other's children are not followed. The
+  screen shows a stretch of about 250 years at a time.
 
 ### 3. Written content as data
 Dilemmas, follow-ups, things handed down and their retellings move out of the page into typed data
@@ -55,6 +57,14 @@ Each ends with a passing build and tests, and updated documents.
 | 3 | Worlds differ: traits and government shape dilemmas and temperament | Two worlds in the same conditions give different lives, checked in generated output |
 | 4 | Families tab | You can open any world and follow a thread |
 | 5 | "Why did this happen?": link a life's event to the forces behind it | Scoped after stage 4 |
+
+## What stage 2 showed
+Measured on a 120-star game at phase 1,500:
+- Working out one world's three houses took at most about half a second. Worth another look in stage 4.
+- **The same questions come round often.** A world's last 250 years show about 50 choices, and in the
+  typical world only about a quarter of them are different questions. There are 19 dilemmas for
+  events and 12 for living conditions, and a world that changes little draws on about ten of them.
+  Stage 3 should add to the writing as well as change who is asked what.
 
 ## Saving long games
 Families are meant to be followed for millennia, so saving must cope with that.
@@ -75,10 +85,10 @@ would add work without removing the copying that causes the stall. Two places fo
 - **Finished past blocks** only if disk space becomes a problem: each is written once, but must be unpacked on load.
 
 ## Risks
-- **Sameness across worlds.** There are twelve condition dilemmas. Stage 3 helps; only more writing
+- **Sameness.** Within one world and across worlds (see above). Stage 3 helps; only more writing
   fully solves it.
-- **Long games.** Thousands of phases mean many generations per house. Generating on open should be
-  quick, but it needs measuring.
+- **Long games.** Thousands of phases mean many generations per house. Generating on open has been
+  measured only to phase 1,500.
 - **Galaxy size.** The chronicle grows with worlds times changes. Stage 1 measures it.
 - **Existing saves** have no chronicle, so their families would start at the point of upgrade.
 

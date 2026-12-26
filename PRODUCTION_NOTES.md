@@ -13,9 +13,16 @@ This document tracks the technical evolution, design decisions, and implementati
 
 **Active planning source:** `ROADMAP.md`
 
-**Next work:** Exploration with families (see `ROADMAP.md` and `docs/FAMILIES_PLAN.md`). The world chronicle is built; families are not in the game yet. This document should record those only after implementation.
+**Next work:** Exploration with families (see `ROADMAP.md` and `docs/FAMILIES_PLAN.md`). The world chronicle and the family engine are built; nothing shows families in the game yet. This document should record those only after implementation.
 
 ### Updates
+Update (2026-12-25), family engine (families stage 2):
+- `src/core/families/`: `familiesOf(state, starId)` works out three houses for a world from the galaxy seed and the world's chronicle. Nothing is saved or written back, and no screen uses it yet.
+- Each house is lived forward one moment at a time, with a separate random stream for each person and moment, so advancing or rewinding the game leaves earlier lives as they were.
+- A generation has at most two people: one carries the line on, so houses neither die out nor multiply.
+- Written content (dilemmas, follow-ups, things handed down and their retellings) is typed data with name placeholders in `src/core/families/content/`, converted from the prototype.
+- Checked by `tests/families-smoke.ts` (seed 42, to phase 400).
+
 Update (2026-12-25), saving long games:
 - Fault fixed: every save also wrote whole copies to localStorage, which failed with a quota error from the first 100 phases of a default game.
 - A save is now split into the present and blocks of the past (100 phases each, or 500 rulers), written together in one IndexedDB transaction. Finished blocks are not rewritten (`src/utils/save-blocks.ts`). localStorage is used only where IndexedDB is unavailable.
