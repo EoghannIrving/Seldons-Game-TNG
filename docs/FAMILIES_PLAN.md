@@ -69,6 +69,11 @@ The limit of 200 is events per world, not turns. The simulation reads that list,
 blocks keep the older events. Showing them needs step C. Everything is still loaded into memory, so
 C is also what will bound memory in the longest games.
 
+**Compression.** The live save is not compressed: the browser database has room, and compressing
+would add work without removing the copying that causes the stall. Two places for it later:
+- **Export to file** (a backup, not yet built) should be compressed. In a test, a 19 MB save shrank to 3 MB.
+- **Finished past blocks** only if disk space becomes a problem: each is written once, but must be unpacked on load.
+
 ## Risks
 - **Sameness across worlds.** There are twelve condition dilemmas. Stage 3 helps; only more writing
   fully solves it.
