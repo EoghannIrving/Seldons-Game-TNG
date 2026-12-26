@@ -92,24 +92,23 @@ Acceptance checks:
 - `npm.cmd run build`, `npm.cmd run test:empire-lifecycle`, `npm.cmd run test:rise-fall:baseline`, `npm.cmd run test:rise-fall:scenarios`, `npm.cmd run test:determinism`, `npm.cmd run diag:rise-fall`, and `npm.cmd run diag:rise-fall:scenarios` pass.
 
 ### Priority 3: Exploration With Families
-**Status:** PROTOTYPED
+**Status:** PLANNED (plan agreed)
 **Goal:** Wherever the player stops, there are families living through that world's history.
 
-Accepted as a workable framework after a [prototype](./docs/prototypes/family-lines/README.md) of one family on one world.
+The full design, stages and decisions are in [docs/FAMILIES_PLAN.md](./docs/FAMILIES_PLAN.md).
 
-- Families are generated when a world is looked at, from the seed and that world's history, so the same people are there on return.
-- World events (occupation, freedom, conquest, hard years, purges) force choices that keep one thing and lose another.
-- What a person chooses shapes where their children start.
+The [prototype](./docs/prototypes/family-lines/README.md) showed, on one eventful and one quiet world:
+temperament deciding choices, a later moment in each life, things handed down whose telling drifts,
+and choices forced by events, living conditions or private trouble.
 
-Next, in order of what the prototype lacked:
-1. Choices that follow from the person: temperament, upbringing and what their parents did (the prototype chooses at random).
-2. More than one moment in a life, with early choices coming back.
-3. Inheritance that still matters generations later: debts, grudges, heirlooms.
-4. Enough variety that families on one world do not repeat each other.
+Stages:
+1. World chronicle: keep each world's state over time and save it.
+2. Family engine and written content, deterministic, with the past never changing.
+3. World traits and government make worlds differ.
+4. Families tab in the Encyclopedia.
+5. "Why did this happen?": show the forces behind an event.
 
-Also needed for exploring:
-- **Ask why:** show the forces behind an event. Check what history the simulation keeps, as it is capped per world.
-- **What if:** optionally change one thing and compare the two histories.
+Later: "What if", changing one thing and comparing the two histories.
 
 Set aside: Investigation Gameplay v2 and the "Gardener" intervention loop. A test showed one-off nudges do not stay local.
 

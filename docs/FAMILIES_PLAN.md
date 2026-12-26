@@ -1,0 +1,70 @@
+# Plan: Families in the Game
+
+**Status:** Agreed, not started. No game code has changed.
+**Prototype:** [prototypes/family-lines](./prototypes/family-lines/README.md)
+
+## Goal
+Open any world and find families living through its history: what they chose, what it cost, and
+what they handed down. No AI writer. No effect on the simulation.
+
+## What the player sees
+A **Families** tab in the Encyclopedia for the selected world, also reachable from the world view:
+- lives as bars against the world's history;
+- a card for each person: temperament, choices and why, what was handed down;
+- "What lasted": follow one debt, grudge or custom through the generations.
+
+## What the game has and lacks
+| Need | Today |
+|---|---|
+| A world's state over time (ruler, dark age, learning, damage, loyalty, population, subjects) | Not kept. Demographics are galaxy-wide. |
+| A world's events | `star.history`, cut to the last 200, trade events included (`galaxy.ts`). |
+| A world's character | `Trait` and `GovernmentType` exist and the prototype ignores them. |
+| Personal names | `src/data/personal-names.ts`. |
+| Place to show it | The Encyclopedia is ordinary web page elements with tabs; the world view is drawn on canvas. |
+
+## Design
+
+### 1. World chronicle (new, the real groundwork)
+Each world records a line only when something changes: ruler, dark age, a band of learning, damage,
+loyalty or population, subjects, and the events families react to. It is saved with the game and is
+not trimmed with `star.history`.
+
+### 2. Family engine (`src/core/families/`)
+- A pure function: (galaxy seed, world, chronicle) gives the families. Nothing is saved, and nothing
+  is written back into the simulation.
+- **The past must never change.** Each person has their own random seed, taken from their place in
+  the family, and decides only from what had happened by that moment. The prototype fails this: it
+  uses one random sequence and knows the whole period at once.
+- **Continuous houses.** A few houses per world, running from the start of the game, with at most
+  two children carried on per generation. The screen shows a stretch of about 250 years at a time.
+
+### 3. Written content as data
+Dilemmas, follow-ups, things handed down and their retellings move out of the page into typed data
+files, with placeholders for names. Nothing refers to Gaia or Aurora directly.
+
+### 4. Screen
+A new Encyclopedia tab built from page elements, porting the prototype's layout.
+
+## Stages
+Each ends with a passing build and tests, and updated documents.
+
+| Stage | Work | Done when |
+|---|---|---|
+| 1 | Chronicle: record, save, load | Same seed gives the same simulation as before; chronicle survives reload; save growth measured over 2,000 phases |
+| 2 | Engine and content, no screen | Same seed gives the same families; advancing time leaves past lives unchanged; no dead relative acts; no unfilled placeholders |
+| 3 | Worlds differ: traits and government shape dilemmas and temperament | Two worlds in the same conditions give different lives, checked in generated output |
+| 4 | Families tab | You can open any world and follow a thread |
+| 5 | "Why did this happen?": link a life's event to the forces behind it | Scoped after stage 4 |
+
+## Risks
+- **Sameness across worlds.** There are twelve condition dilemmas. Stage 3 helps; only more writing
+  fully solves it.
+- **Long games.** Thousands of phases mean many generations per house. Generating on open should be
+  quick, but it needs measuring.
+- **Galaxy size.** The chronicle grows with worlds times changes. Stage 1 measures it.
+- **Existing saves** have no chronicle, so their families would start at the point of upgrade.
+
+## Decisions
+1. **Houses run continuously**, so a line can be followed for millennia.
+2. **Existing saves** start their families at the point of upgrade.
+3. **Worlds differing comes before the screen**, so the first version seen in the game already has it.
